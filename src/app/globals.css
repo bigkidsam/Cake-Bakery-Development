@@ -1,0 +1,60 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #FAF7F2;
+  --surface: #F0E9DF;
+  --foreground: #30251F;
+  --muted: #82756D;
+  --brand: #493329;
+  --accent: #D8A9A5;
+  --gold: #C5A477;
+  --border: #E8DFD5;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #FAF7F2;
+}
+::-webkit-scrollbar-thumb {
+  background: #C5A477;
+  border-radius: 9999px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Certified Pure Veg Indicator */
+.veg-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #477A5B;
+  border-radius: 3px;
+  padding: 2px;
+  flex-shrink: 0;
+}
+.veg-indicator-dot {
+  width: 8px;
+  height: 8px;
+  background-color: #477A5B;
+  border-radius: 9999px;
+}

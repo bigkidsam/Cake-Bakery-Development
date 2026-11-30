@@ -1,0 +1,414 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model AdminUser {
+  id                String           @id @default(uuid())
+  email             String           @unique
+  passwordHash      String
+  name              String
+  role              String           @default("ADMIN") // "SUPER_ADMIN", "ADMIN", "ORDER_MANAGER", "KITCHEN_STAFF", "DELIVERY_MANAGER"
+  avatarUrl         String?
+  phone             String?
+  jobTitle          String           @default("Bakery Manager")
+  preferredLanguage String           @default("English")
+  timeZone          String           @default("Asia/Kolkata")
+  status            String           @default("ACTIVE") // "ACTIVE", "SUSPENDED"
+  twoFactorEnabled  Boolean          @default(false)
+  emailVerified     Boolean          @default(true)
+  phoneVerified     Boolean          @default(false)
+  lastLoginAt       DateTime?
+  preferences       AdminPreference?
+  sessions          UserSession[]
+  securityEvents    SecurityEvent[]
+  createdAt         DateTime         @default(now())
+}
+
+model CustomerUser {
+  id                  String                 @id @default(uuid())
+  fullName            String
+  email               String                 @unique
+  phone               String                 @unique
+  passwordHash        String
+  avatarUrl           String?
+  dateOfBirth         String?
+  gender              String?
+  preferredLanguage   String                 @default("English")
+  city                String                 @default("Lucknow")
+  emailVerified       Boolean                @default(false)
+  phoneVerified       Boolean                @default(false)
+  lastLoginAt         DateTime?
+  deletionRequestedAt DateTime?
+  resetToken          String?
+  resetExpiry         DateTime?
+  internalNote        String?
+  addresses           Address[]
+  orders              Order[]
+  wishlist            WishlistItem[]
+  reviews             Review[]
+  savedDesigns        SavedCakeDesign[]
+  celebrations        CelebrationEvent[]
+  preferences         CustomerPreference?
+  notifications       CustomerNotification[]
+  sessions            UserSession[]
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+}
+
+model SavedCakeDesign {
+  id            String       @id @default(uuid())
+  customerId    String
+  customer      CustomerUser @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  title         String
+  occasion      String
+  weightLabel   String
+  flavor        String
+  designStyle   String
+  decorations   String?
+  cakeMessage   String?
+  estimatedPrice Float
+  createdAt     DateTime     @default(now())
+}
+
+model Address {
+  id           String       @id @default(uuid())
+  customerId   String
+  customer     CustomerUser @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  fullName     String
+  phone        String
+  houseNumber  String
+  street       String
+  landmark     String?
+  area         String
+  city         String       @default("Lucknow")
+  state        String       @default("Uttar Pradesh")
+  pincode      String
+  addressType  String       @default("HOME") // "HOME", "WORK", "OTHER"
+  isDefault    Boolean      @default(false)
+  createdAt    DateTime     @default(now())
+}
+
+model Product {
+  id            String           @id @default(uuid())
+  name          String
+  slug          String           @unique
+  description   String
+  category      String           // "birthday", "anniversary", "bento", "jar", "cupcake", "wedding", "photo-cake", "designer"
+  occasion      String           @default("Birthday") // "Birthday", "Anniversary", "Wedding", "Baby Shower", "Festive"
+  imageUrl      String
+  galleryJson   String?          // JSON array of additional image URLs
+  flavorsJson   String?          // JSON array of available flavors e.g. ["Belgian Chocolate", "Butterscotch"]
+  ingredientsJson String?        // JSON array of bakery ingredients used in this product
+  dietaryInfo   String           @default("100% Pure Vegetarian & Eggless")
+  prepTimeHours Int              @default(3)
+  stockCapacity Int              @default(25)
+  isBestseller  Boolean          @default(false)
+  isFeatured    Boolean          @default(false)
+  isPhotoCake   Boolean          @default(false)
+  isCustomizable Boolean         @default(true)
+  isActive      Boolean          @default(true)
+  variants      ProductVariant[]
+  reviews       Review[]
+  wishlist      WishlistItem[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+}
+
+model ProductVariant {
+  id          String  @id @default(uuid())
+  productId   String
+  product     Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  weightLabel String  // "500g", "1kg", "1.5kg", "2kg", "3kg+", "Bento"
+  price       Float
+  isAvailable Boolean @default(true)
+}
+
+model Addon {
+  id          String  @id @default(uuid())
+  name        String
+  category    String  // "candle", "sparkler", "flower", "chocolate", "banner", "combo"
+  price       Float
+  imageUrl    String
+  isAvailable Boolean @default(true)
+}
+
+model WishlistItem {
+  id         String       @id @default(uuid())
+  customerId String
+  customer   CustomerUser @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt  DateTime     @default(now())
+
+  @@unique([customerId, productId])
+}
+
+model DeliveryZone {
+  id             String  @id @default(uuid())
+  name           String  @unique // "Gomti Nagar", "Gomti Nagar Extension", "Indira Nagar", "Chinhat"
+  pincodes       String  // Comma-separated e.g. "226010"
+  deliveryCharge Float   @default(0)
+  minOrderAmount Float   @default(299)
+  estimatedHours Float   @default(2.5)
+  isActive       Boolean @default(true)
+}
+
+model DeliverySlot {
+  id          String  @id @default(uuid())
+  slotWindow  String  @unique // "10:00 AM - 1:00 PM", "2:00 PM - 5:00 PM", "6:00 PM - 9:00 PM"
+  label       String  @default("Standard") // "Morning", "Afternoon", "Evening"
+  maxCapacity Int     @default(15)
+  cutoffHours Int     @default(2)
+  isActive    Boolean @default(true)
+}
+
+model BlockedDate {
+  id     String @id @default(uuid())
+  date   String @unique // "YYYY-MM-DD"
+  reason String?
+}
+
+model Coupon {
+  id            String        @id @default(uuid())
+  code          String        @unique
+  discountType  String        @default("PERCENTAGE") // "PERCENTAGE", "FIXED"
+  discountValue Float
+  minCartValue  Float         @default(0)
+  maxDiscount   Float?
+  startDate     DateTime      @default(now())
+  expiryDate    DateTime?
+  usageLimit    Int           @default(100)
+  usedCount     Int           @default(0)
+  isActive      Boolean       @default(true)
+  usages        CouponUsage[]
+}
+
+model CouponUsage {
+  id            String   @id @default(uuid())
+  couponId      String
+  coupon        Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  customerPhone String
+  orderId       String
+  usedAt        DateTime @default(now())
+}
+
+model Order {
+  id             String               @id @default(uuid())
+  orderNumber    String               @unique // e.g. "ANV-1001"
+  customerId     String?
+  customer       CustomerUser?        @relation(fields: [customerId], references: [id])
+  customerName   String
+  customerPhone  String
+  customerEmail  String?
+  address        String
+  locality       String
+  pincode        String
+  slotDate       String
+  slotWindow     String
+  cakeMessage    String?
+  selectedFlavor String?
+  creamType      String?              // "Fresh Cream", "Fondant"
+  photoUrl       String?
+  specialNotes   String?
+  subtotal       Float                @default(0)
+  deliveryCharge Float                @default(0)
+  discountAmount Float                @default(0)
+  couponCode     String?
+  totalAmount    Float
+  paymentMethod  String               // "PAYTM_UPI", "COD"
+  paymentStatus  String               @default("PENDING") // "PENDING", "SUCCESSFUL", "FAILED", "REFUNDED", "COD_PENDING", "COD_COLLECTED"
+  transactionId  String?
+  orderStatus    String               @default("ORDER_PLACED") // "ORDER_PLACED", "ORDER_CONFIRMED", "BAKING", "DECORATION", "QUALITY_CHECK", "READY_FOR_DISPATCH", "DISPATCHED", "DELIVERED", "CANCELLED"
+  assignedFleet  String?              // "Porter", "Dunzo", "Borzo", "Shadowfax"
+  riderName      String?
+  riderPhone     String?
+  trackingUrl    String?
+  dispatchedAt   DateTime?
+  deliveredAt    DateTime?
+  internalNotes  String?
+  prepChecklist  String?              // JSON checklist for kitchen staff
+  items          OrderItem[]
+  statusHistory  OrderStatusHistory[]
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+}
+
+model OrderItem {
+  id          String  @id @default(uuid())
+  orderId     String
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String?
+  productName String
+  weight      String
+  flavor      String?
+  unitPrice   Float
+  quantity    Int
+  addonsJson  String?
+}
+
+model OrderStatusHistory {
+  id        String   @id @default(uuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    String
+  note      String?
+  changedBy String   @default("SYSTEM")
+  createdAt DateTime @default(now())
+}
+
+model Review {
+  id         String        @id @default(uuid())
+  productId  String
+  product    Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  customerId String?
+  customer   CustomerUser? @relation(fields: [customerId], references: [id])
+  authorName String
+  rating     Int
+  comment    String
+  isVerified Boolean       @default(false)
+  isApproved Boolean       @default(true)
+  createdAt  DateTime      @default(now())
+}
+
+model NotificationLog {
+  id        String   @id @default(uuid())
+  recipient String
+  channel   String   // "WHATSAPP_ADMIN", "WHATSAPP_CUSTOMER"
+  template  String
+  payload   String
+  status    String   // "SENT", "PENDING_CONFIG", "FAILED"
+  createdAt DateTime @default(now())
+}
+
+model SiteSetting {
+  id                 String  @id @default("default")
+  bakeryName         String  @default("Anvika Bakers")
+  contactPhone       String  @default("9876543210")
+  whatsappNumber     String  @default("919876543210")
+  email              String  @default("hello@anvikabakers.in")
+  kitchenAddress     String  @default("Gomti Nagar, Lucknow, Uttar Pradesh - 226010")
+  heroAnnouncement   String  @default("100% Pure Vegetarian & Eggless Patisserie • Fresh Same-Day Delivery in Gomti Nagar, Lucknow")
+  promoBannerText    String  @default("Use code WELCOME10 for 10% off your first celebration cake")
+  allowGuestCheckout Boolean @default(true)
+  isGstRegistered    Boolean @default(false)
+  gstNumber          String?
+  gstRatePercent     Float   @default(0)
+  cancellationPolicy String  @default("Cancellations accepted up to 4 hours before delivery slot.")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String
+  actorName String
+  actorRole String
+  action    String
+  targetId  String?
+  details   String?
+  createdAt DateTime @default(now())
+}
+
+model CelebrationEvent {
+  id             String       @id @default(uuid())
+  customerId     String
+  customer       CustomerUser @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  eventName      String
+  eventType      String       // "Birthday", "Anniversary", "Wedding", "Other"
+  eventDate      String       // "YYYY-MM-DD"
+  reminderDays   Int          @default(3) // 7, 3, 1, 0
+  marketingOptIn Boolean      @default(false)
+  notes          String?
+  createdAt      DateTime     @default(now())
+}
+
+model CustomerPreference {
+  id                    String       @id @default(uuid())
+  customerId            String       @unique
+  customer              CustomerUser @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  favoriteFlavors       String?
+  preferredSizes        String?
+  favoriteCategories    String?
+  sweetnessLevel        String       @default("Balanced")
+  decorationStyle       String       @default("Classic Buttercream")
+  dietaryNotes          String       @default("100% Pure Veg / Eggless")
+  emailPromos           Boolean      @default(false)
+  whatsappPromos        Boolean      @default(false)
+  smsPromos             Boolean      @default(false)
+  personalizationOptIn  Boolean      @default(true)
+  birthdayReminders     Boolean      @default(true)
+  notifyOrderUpdates    Boolean      @default(true)
+  notifyDeliveryUpdates Boolean      @default(true)
+  notifyOffers          Boolean      @default(false)
+  channelEmail          Boolean      @default(true)
+  channelWhatsapp       Boolean      @default(true)
+  channelSms            Boolean      @default(false)
+  channelWeb            Boolean      @default(true)
+}
+
+model CustomerNotification {
+  id         String       @id @default(uuid())
+  customerId String
+  customer   CustomerUser @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  category   String       @default("ORDER") // "ORDER", "PAYMENT", "DELIVERY", "OFFER", "ACCOUNT"
+  title      String
+  message    String
+  isRead     Boolean      @default(false)
+  createdAt  DateTime     @default(now())
+}
+
+model UserSession {
+  id           String        @id @default(uuid())
+  userType     String        // "CUSTOMER" | "ADMIN"
+  customerId   String?
+  customer     CustomerUser? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  adminId      String?
+  admin        AdminUser?    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  deviceInfo   String        @default("Desktop / Web")
+  browser      String        @default("Modern Browser")
+  location     String        @default("Lucknow, India")
+  isActive     Boolean       @default(true)
+  lastActiveAt DateTime      @default(now())
+  createdAt    DateTime      @default(now())
+}
+
+model AdminPreference {
+  id                    String    @id @default(uuid())
+  adminId               String    @unique
+  admin                 AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  defaultLandingPage    String    @default("/admin/dashboard")
+  defaultOrderView      String    @default("table")
+  defaultDateRange      String    @default("today")
+  density               String    @default("comfortable")
+  notifyNewOrder        Boolean   @default(true)
+  notifyPaymentFail     Boolean   @default(true)
+  notifyCancellation    Boolean   @default(true)
+  notifyDelayedDelivery Boolean   @default(true)
+  notifyLowStock        Boolean   @default(true)
+  channelInApp          Boolean   @default(true)
+  channelEmail          Boolean   @default(true)
+  channelWhatsapp       Boolean   @default(true)
+}
+
+model SecurityEvent {
+  id         String    @id @default(uuid())
+  adminId    String
+  admin      AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  eventType  String    // "LOGIN_SUCCESS", "PASSWORD_CHANGED", "2FA_TOGGLED", "SESSION_REVOKED"
+  details    String
+  deviceInfo String    @default("Web Browser")
+  createdAt  DateTime  @default(now())
+}
+
+model StaffInvitation {
+  id        String   @id @default(uuid())
+  email     String
+  name      String
+  role      String
+  invitedBy String
+  status    String   @default("PENDING") // "PENDING", "ACCEPTED", "REVOKED"
+  createdAt DateTime @default(now())
+}

@@ -1,0 +1,172 @@
+import { NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { getAdminSession } from '@/lib/auth';
+import { hasPermission, logAdminAudit } from '@/lib/rbac';
+import { sendWhatsAppNotification } from '@/lib/whatsapp';
+
+export const dynamic = 'force-dynamic';
+
+// Validated state machine transitions
+const ALLOWED_TRANSITIONS: Record<string, string[]> = {
+  PENDING: ['ORDER_CONFIRMED', 'BAKING', 'CANCELLED'],
+  ORDER_PLACED: ['ORDER_CONFIRMED', 'BAKING', 'CANCELLED'],
+  ORDER_CONFIRMED: ['BAKING', 'CANCELLED'],
+  BAKING: ['DECORATION', 'QUALITY_CHECK', 'READY_FOR_DISPATCH', 'DISPATCHED', 'CANCELLED'],
+  DECORATION: ['QUALITY_CHECK', 'READY_FOR_DISPATCH', 'CANCELLED'],
+  QUALITY_CHECK: ['READY_FOR_DISPATCH', 'DISPATCHED', 'CANCELLED'],
+  READY_FOR_DISPATCH: ['DISPATCHED', 'CANCELLED'],
+  DISPATCHED: ['DELIVERED', 'CANCELLED'],
+  DELIVERED: [],
+  CANCELLED: [],
+};
+
+export async function GET(
+  _req: Request,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const order = await prisma.order.findFirst({
+      where: {
+        OR: [{ id: params.id }, { orderNumber: params.id }],
+      },
+      include: {
+        items: true,
+        statusHistory: { orderBy: { createdAt: 'asc' } },
+      },
+    });
+
+    if (!order) {
+      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+    }
+
+    return NextResponse.json({ order });
+  } catch (error: any) {
+    return NextResponse.json(
+      { error: 'Failed to fetch order', details: error.message },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(
+  req: Request,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const admin = await getAdminSession();
+    if (!admin) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const body = await req.json();
+    const {
+      orderStatus,
+      assignedFleet,
+      riderName,
+      riderPhone,
+      trackingUrl,
+      paymentStatus,
+      internalNotes,
+      prepChecklist,
+      note,
+    } = body;
+
+    const existing = await prisma.order.findUnique({ where: { id: params.id } });
+    if (!existing) {
+      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+    }
+
+    // RBAC Check: Kitchen staff can only update preparation stages & checklist, never financial fields
+    if (paymentStatus !== undefined && !hasPermission(admin.role, 'MANAGE_ORDERS')) {
+      return NextResponse.json(
+        { error: 'Forbidden: Your role cannot modify payment status.' },
+        { status: 403 }
+      );
+    }
+
+    if (orderStatus && orderStatus !== existing.orderStatus) {
+      const kitchenAllowed = ['ORDER_CONFIRMED', 'BAKING', 'DECORATION', 'QUALITY_CHECK', 'READY_FOR_DISPATCH'];
+      const isKitchenStep = kitchenAllowed.includes(orderStatus);
+      const canDoKitchen = hasPermission(admin.role, 'UPDATE_KITCHEN_PREP');
+      const canDoOrders = hasPermission(admin.role, 'MANAGE_ORDERS') || hasPermission(admin.role, 'MANAGE_DELIVERY');
+
+      if (!canDoOrders && !(isKitchenStep && canDoKitchen)) {
+        return NextResponse.json({ error: 'Forbidden: Insufficient permissions for this status.' }, { status: 403 });
+      }
+
+      const allowedNext = ALLOWED_TRANSITIONS[existing.orderStatus] || [];
+      if (!allowedNext.includes(orderStatus)) {
+        return NextResponse.json(
+          { error: `Invalid status transition from ${existing.orderStatus} to ${orderStatus}.` },
+          { status: 400 }
+        );
+      }
+    }
+
+    const nextPaymentStatus =
+      paymentStatus !== undefined
+        ? paymentStatus
+        : orderStatus === 'DELIVERED' && existing.paymentMethod === 'COD'
+        ? 'COD_COLLECTED'
+        : undefined;
+
+    const updatedOrder = await prisma.order.update({
+      where: { id: params.id },
+      data: {
+        ...(orderStatus && { orderStatus }),
+        ...(assignedFleet !== undefined && { assignedFleet }),
+        ...(riderName !== undefined && { riderName }),
+        ...(riderPhone !== undefined && { riderPhone }),
+        ...(trackingUrl !== undefined && { trackingUrl }),
+        ...(internalNotes !== undefined && { internalNotes }),
+        ...(prepChecklist !== undefined && { prepChecklist }),
+        ...(nextPaymentStatus !== undefined && { paymentStatus: nextPaymentStatus }),
+        ...(orderStatus === 'DISPATCHED' && { dispatchedAt: new Date() }),
+        ...(orderStatus === 'DELIVERED' && { deliveredAt: new Date() }),
+        ...(orderStatus && {
+          statusHistory: {
+            create: {
+              status: orderStatus,
+              note: note || `Status updated to ${orderStatus}`,
+              changedBy: `${admin.name} (${admin.role})`,
+            },
+          },
+        }),
+      },
+      include: {
+        items: true,
+        statusHistory: { orderBy: { createdAt: 'asc' } },
+      },
+    });
+
+    await logAdminAudit(
+      admin,
+      orderStatus ? `ORDER_STATUS_${orderStatus}` : 'ORDER_UPDATED',
+      updatedOrder.orderNumber,
+      note || undefined
+    );
+
+    if (
+      orderStatus &&
+      ['ORDER_CONFIRMED', 'BAKING', 'READY_FOR_DISPATCH', 'DISPATCHED', 'DELIVERED'].includes(orderStatus)
+    ) {
+      const riderInfo =
+        orderStatus === 'DISPATCHED' && updatedOrder.riderName
+          ? ` Assigned Rider: ${updatedOrder.riderName} (${updatedOrder.assignedFleet || 'Delivery Partner'}, ${updatedOrder.riderPhone || ''}).`
+          : '';
+      await sendWhatsAppNotification({
+        recipientPhone: updatedOrder.customerPhone,
+        channel: 'WHATSAPP_CUSTOMER',
+        templateName: `order_${orderStatus.toLowerCase()}`,
+        messageText: `Hi ${updatedOrder.customerName}! Update from Anvika Bakers (Gomti Nagar): Your order #${updatedOrder.orderNumber} is now ${orderStatus.replace(/_/g, ' ')}.${riderInfo}`,
+      });
+    }
+
+    return NextResponse.json({ order: updatedOrder });
+  } catch (error: any) {
+    return NextResponse.json(
+      { error: 'Failed to update order status', details: error.message },
+      { status: 500 }
+    );
+  }
+}
