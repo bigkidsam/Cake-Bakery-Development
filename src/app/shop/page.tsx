@@ -10,7 +10,20 @@ import { Skeleton, EmptyState } from '@/components/ui/Primitives';
 import { useToast } from '@/components/ui/Toast';
 import { useCart } from '@/context/CartContext';
 import { formatPrice } from '@/lib/utils';
-import { Search, Heart, SlidersHorizontal, Star, X, Plus, Cake } from 'lucide-react';
+import { Search, Heart, SlidersHorizontal, Star, X, Plus, Cake, Check, ChevronDown, Truck, Store, Zap } from 'lucide-react';
+import PriceRangeSlider from '@/components/ui/PriceRangeSlider';
+import CakeLoader from '@/components/ui/CakeLoader';
+
+const CAKE_COLORS = [
+  { id: 'pink', label: 'Pink', hex: '#DF9FA8', keywords: ['pink', 'blush', 'rose', 'strawberry', 'unicorn', 'butterfly'] },
+  { id: 'white', label: 'White', hex: '#ECEAE4', darkCheck: true, keywords: ['white', 'vanilla', 'pearl', 'cream'] },
+  { id: 'blue', label: 'Sky Blue', hex: '#88B6DE', keywords: ['blue', 'sky', 'panda'] },
+  { id: 'chocolate', label: 'Chocolate', hex: '#492D21', keywords: ['chocolate', 'truffle', 'fudge', 'mocha', 'biscoff'] },
+  { id: 'gold', label: 'Buttercream', hex: '#E4CD92', darkCheck: true, keywords: ['butterscotch', 'pineapple', 'gold', 'mango', 'caramel'] },
+  { id: 'black', label: 'Dark Cocoa', hex: '#232121', keywords: ['dark', 'oreo', 'black'] },
+  { id: 'lavender', label: 'Lavender', hex: '#B7B1CC', keywords: ['lavender', 'purple', 'butterfly', 'lilac'] },
+  { id: 'red', label: 'Red Velvet', hex: '#B63E29', keywords: ['red', 'velvet', 'cherry'] },
+];
 
 function ShopContent() {
   const searchParams = useSearchParams();
@@ -25,9 +38,17 @@ function ShopContent() {
   const [occasion, setOccasion] = useState(searchParams.get('occasion') || 'all');
   const [flavor, setFlavor] = useState('all');
   const [weight, setWeight] = useState('all');
+  const [minPrice, setMinPrice] = useState<number>(300);
   const [maxPrice, setMaxPrice] = useState<number>(5000);
+  const [bestsellerOnly, setBestsellerOnly] = useState(false);
+  const [photoCakeOnly, setPhotoCakeOnly] = useState(false);
+  const [egglessOnly, setEgglessOnly] = useState(true);
+  const [selectedColors, setSelectedColors] = useState<string[]>([]);
+  const [colorOpen, setColorOpen] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<'popular' | 'price-asc' | 'price-desc'>('popular');
+  const [sortBy, setSortBy] = useState<'popular' | 'price-asc' | 'price-desc' | 'alpha'>('popular');
+  const [sortSheetOpen, setSortSheetOpen] = useState(false);
+  const [fulfillmentMode, setFulfillmentMode] = useState<'delivery' | 'pickup'>('delivery');
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [customizingProduct, setCustomizingProduct] = useState<Product | null>(null);
 
@@ -79,8 +100,19 @@ function ShopContent() {
     setOccasion('all');
     setFlavor('all');
     setWeight('all');
+    setMinPrice(300);
     setMaxPrice(5000);
+    setBestsellerOnly(false);
+    setPhotoCakeOnly(false);
+    setEgglessOnly(true);
+    setSelectedColors([]);
     setSearchQuery('');
+  };
+
+  const toggleColor = (colorId: string) => {
+    setSelectedColors((prev) =>
+      prev.includes(colorId) ? prev.filter((c) => c !== colorId) : [...prev, colorId]
+    );
   };
 
   const filtered = products
@@ -90,20 +122,30 @@ function ShopContent() {
       const flavOk = flavor === 'all' || (p.flavorsJson || '').toLowerCase().includes(flavor.toLowerCase());
       const weightOk = weight === 'all' || p.variants.some((v) => v.weightLabel.toLowerCase().includes(weight.toLowerCase()));
       const lowest = Math.min(...p.variants.map((v) => v.price));
-      const priceOk = lowest <= maxPrice;
+      const priceOk = lowest >= minPrice && lowest <= maxPrice;
+      const bestOk = !bestsellerOnly || Boolean(p.isBestseller);
+      const photoOk = !photoCakeOnly || Boolean(p.isPhotoCake);
+      const searchable = `${p.name} ${p.description} ${p.flavorsJson || ''}`.toLowerCase();
+      const colorOk =
+        selectedColors.length === 0 ||
+        selectedColors.some((cid) => {
+          const def = CAKE_COLORS.find((c) => c.id === cid);
+          return def ? def.keywords.some((kw) => searchable.includes(kw)) : false;
+        });
       const q = searchQuery.trim().toLowerCase();
       const searchOk =
         !q ||
         p.name.toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q) ||
         (p.flavorsJson || '').toLowerCase().includes(q);
-      return catOk && occOk && flavOk && weightOk && priceOk && searchOk;
+      return catOk && occOk && flavOk && weightOk && priceOk && bestOk && photoOk && colorOk && searchOk;
     })
     .sort((a, b) => {
       const pA = Math.min(...a.variants.map((v) => v.price));
       const pB = Math.min(...b.variants.map((v) => v.price));
       if (sortBy === 'price-asc') return pA - pB;
       if (sortBy === 'price-desc') return pB - pA;
+      if (sortBy === 'alpha') return a.name.localeCompare(b.name);
       return (b.isBestseller ? 1 : 0) - (a.isBestseller ? 1 : 0);
     });
 
@@ -112,7 +154,23 @@ function ShopContent() {
   if (occasion !== 'all') activeChips.push({ label: `Occasion: ${occasion}`, onClear: () => setOccasion('all') });
   if (flavor !== 'all') activeChips.push({ label: `Flavor: ${flavor}`, onClear: () => setFlavor('all') });
   if (weight !== 'all') activeChips.push({ label: `Weight: ${weight}`, onClear: () => setWeight('all') });
-  if (maxPrice < 5000) activeChips.push({ label: `Max: ${formatPrice(maxPrice)}`, onClear: () => setMaxPrice(5000) });
+  if (minPrice > 300 || maxPrice < 5000) {
+    activeChips.push({
+      label: `Price: ${formatPrice(minPrice)} – ${formatPrice(maxPrice)}`,
+      onClear: () => {
+        setMinPrice(300);
+        setMaxPrice(5000);
+      },
+    });
+  }
+  if (bestsellerOnly) activeChips.push({ label: 'Bestsellers only', onClear: () => setBestsellerOnly(false) });
+  if (photoCakeOnly) activeChips.push({ label: 'Photo print allowed', onClear: () => setPhotoCakeOnly(false) });
+  selectedColors.forEach((cid) => {
+    const def = CAKE_COLORS.find((c) => c.id === cid);
+    if (def) {
+      activeChips.push({ label: `Color: ${def.label}`, onClear: () => toggleColor(cid) });
+    }
+  });
   if (searchQuery) activeChips.push({ label: `Search: "${searchQuery}"`, onClear: () => setSearchQuery('') });
 
   const FilterControls = () => (
@@ -170,19 +228,101 @@ function ShopContent() {
         </select>
       </div>
 
-      <div>
-        <label className="font-bold text-[#30251F] block mb-1.5">
-          Max Price: <span className="text-[#493329]">{formatPrice(maxPrice)}</span>
-        </label>
-        <input
-          type="range"
-          min={400}
-          max={5000}
-          step={100}
-          value={maxPrice}
-          onChange={(e) => setMaxPrice(Number(e.target.value))}
-          className="w-full accent-[#493329]"
-        />
+      <PriceRangeSlider
+        minLimit={300}
+        maxLimit={5000}
+        step={100}
+        minValue={minPrice}
+        maxValue={maxPrice}
+        onChange={(nextMin, nextMax) => {
+          setMinPrice(nextMin);
+          setMaxPrice(nextMax);
+        }}
+      />
+
+      {/* SKIMS-style Collapsible Color Swatch Picker */}
+      <div className="pt-2 border-t border-neutral-100">
+        <button
+          type="button"
+          onClick={() => setColorOpen((prev) => !prev)}
+          className="w-full flex items-center justify-between py-1.5 text-left"
+        >
+          <span className="text-xs font-bold uppercase tracking-wider text-[#30251F]">
+            Color {selectedColors.length > 0 ? `(${selectedColors.length})` : ''}
+          </span>
+          <ChevronDown
+            className={`w-4 h-4 text-neutral-500 transition-transform ${colorOpen ? 'rotate-180' : ''}`}
+          />
+        </button>
+
+        {colorOpen && (
+          <div className="grid grid-cols-4 gap-3 pt-3">
+            {CAKE_COLORS.map((color) => {
+              const isSelected = selectedColors.includes(color.id);
+              return (
+                <button
+                  key={color.id}
+                  type="button"
+                  onClick={() => toggleColor(color.id)}
+                  className="flex flex-col items-center gap-1.5 group"
+                >
+                  <span
+                    className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${
+                      isSelected ? 'bg-transparent' : 'bg-[#F5F4F2] group-hover:bg-neutral-200/70'
+                    }`}
+                  >
+                    <span
+                      className={`rounded-full flex items-center justify-center transition-all ${
+                        isSelected ? 'w-11 h-11 shadow-sm' : 'w-7 h-7'
+                      }`}
+                      style={{ backgroundColor: color.hex }}
+                    >
+                      {isSelected && (
+                        <Check
+                          className={`w-4 h-4 stroke-[2.5] ${
+                            color.darkCheck ? 'text-[#30251F]' : 'text-white'
+                          }`}
+                        />
+                      )}
+                    </span>
+                  </span>
+                  <span className="text-[11px] font-medium text-neutral-600 text-center leading-tight">
+                    {color.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Mobbin-style Checkbox Rows */}
+      <div className="pt-2 border-t border-neutral-100 space-y-3">
+        {[
+          { label: 'Bestsellers only', checked: bestsellerOnly, toggle: () => setBestsellerOnly((v) => !v) },
+          { label: 'Photo print allowed', checked: photoCakeOnly, toggle: () => setPhotoCakeOnly((v) => !v) },
+          { label: '100% Eggless', checked: egglessOnly, toggle: () => setEgglessOnly((v) => !v) },
+        ].map((cb) => (
+          <button
+            key={cb.label}
+            type="button"
+            role="checkbox"
+            aria-checked={cb.checked}
+            onClick={cb.toggle}
+            className="w-full flex items-center justify-between py-1 text-left group"
+          >
+            <span className="text-sm font-medium text-[#111111]">{cb.label}</span>
+            <span
+              className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${
+                cb.checked
+                  ? 'bg-[#111111] border-[#111111] text-white'
+                  : 'bg-white border-neutral-300 group-hover:border-neutral-400'
+              }`}
+            >
+              {cb.checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+            </span>
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -204,39 +344,171 @@ function ShopContent() {
         </div>
 
         <div className="flex items-center gap-2 w-full md:w-auto">
-          <div className="relative flex-1 md:w-72">
-            <Search className="w-4 h-4 text-[#82756D] absolute left-3.5 top-3" />
+          <div className="relative flex-1 md:w-80">
+            <Search className="w-4 h-4 text-[#111111] absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search flavor, cake, occasion..."
-              className="w-full pl-10 pr-8 py-2.5 rounded-xl bg-white border border-[#E8DFD5] text-xs focus:outline-none focus:ring-2 focus:ring-[#C5A477]"
+              className="w-full h-11 pl-11 pr-9 rounded-full bg-white border border-neutral-200/90 shadow-sm text-xs sm:text-sm text-[#111111] placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[#111111]/15"
             />
             {searchQuery && (
-              <button onClick={() => setSearchQuery('')} className="absolute right-2.5 top-2.5 text-[#82756D]">
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-[#111111]"
+              >
                 <X className="w-4 h-4" />
               </button>
             )}
           </div>
 
           <button
+            type="button"
             onClick={() => setMobileFilterOpen(true)}
-            className="lg:hidden inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-[#E8DFD5] text-xs font-semibold text-[#30251F]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-neutral-200 hover:border-neutral-300 text-xs font-semibold text-[#111111]"
           >
             <SlidersHorizontal className="w-4 h-4" />
-            <span>Filters</span>
+            <span>Filter</span>
           </button>
 
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as any)}
-            className="px-3 py-2.5 rounded-xl border border-[#E8DFD5] bg-white text-xs font-semibold text-[#30251F]"
+          <button
+            type="button"
+            onClick={() => setSortSheetOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-neutral-200 hover:border-neutral-300 bg-white text-xs font-semibold text-[#111111] shrink-0"
           >
-            <option value="popular">Popular</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
-          </select>
+            <span>
+              {sortBy === 'popular'
+                ? 'Recommended'
+                : sortBy === 'price-asc'
+                ? 'Price: Low–High'
+                : sortBy === 'price-desc'
+                ? 'Price: High–Low'
+                : 'Alphabetical'}
+            </span>
+            <ChevronDown className="w-3.5 h-3.5 text-neutral-500" />
+          </button>
+        </div>
+      </div>
+
+      {/* Klarna-style Underline Tabs + Scrollable Category Pill Tabs */}
+      <div className="space-y-3">
+        <div className="flex items-center gap-6 border-b border-neutral-200">
+          {[
+            {
+              id: 'all',
+              label: 'All Cakes',
+              active: !bestsellerOnly && !photoCakeOnly,
+              onClick: () => {
+                setBestsellerOnly(false);
+                setPhotoCakeOnly(false);
+              },
+            },
+            {
+              id: 'bestsellers',
+              label: 'Bestsellers',
+              active: bestsellerOnly && !photoCakeOnly,
+              onClick: () => {
+                setBestsellerOnly(true);
+                setPhotoCakeOnly(false);
+              },
+            },
+            {
+              id: 'photo',
+              label: 'Photo Cakes',
+              active: photoCakeOnly,
+              onClick: () => {
+                setPhotoCakeOnly(true);
+                setBestsellerOnly(false);
+              },
+            },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={tab.onClick}
+              className={`pb-2.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
+                tab.active
+                  ? 'border-[#111111] text-[#111111]'
+                  : 'border-transparent text-neutral-500 hover:text-[#111111]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          {[
+            { id: 'all', label: 'Popular' },
+            { id: 'birthday', label: 'Birthday' },
+            { id: 'anniversary', label: 'Anniversary' },
+            { id: 'bento', label: 'Bento' },
+            { id: 'wedding', label: 'Wedding' },
+            { id: 'cupcake', label: 'Cupcakes' },
+            { id: 'jar', label: 'Jar Cakes' },
+          ].map((pill) => {
+            const active = category === pill.id;
+            return (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setCategory(pill.id)}
+                className={`px-4 py-1.5 rounded-full text-xs font-semibold border transition-all whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'bg-[#111111] text-white border-[#111111]'
+                    : 'bg-white text-[#111111] border-neutral-200 hover:border-neutral-300'
+                }`}
+              >
+                {pill.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Instacart-style Delivery | Pickup Switch + Timing */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="switch"
+          aria-checked={fulfillmentMode === 'pickup'}
+          className="inline-flex items-center bg-[#EFEFEF] p-1 rounded-full"
+        >
+          <button
+            type="button"
+            onClick={() => setFulfillmentMode('delivery')}
+            className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              fulfillmentMode === 'delivery'
+                ? 'bg-white text-[#111111] shadow-sm'
+                : 'text-neutral-500 hover:text-[#111111]'
+            }`}
+          >
+            <Truck className="w-3.5 h-3.5" />
+            <span>Delivery</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setFulfillmentMode('pickup')}
+            className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              fulfillmentMode === 'pickup'
+                ? 'bg-white text-[#111111] shadow-sm'
+                : 'text-neutral-500 hover:text-[#111111]'
+            }`}
+          >
+            <Store className="w-3.5 h-3.5" />
+            <span>Pickup</span>
+          </button>
+        </div>
+
+        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1B7A43]">
+          <Zap className="w-3.5 h-3.5 fill-[#1B7A43]" />
+          <span>
+            {fulfillmentMode === 'delivery'
+              ? 'Same-day 3-hr Lucknow delivery'
+              : 'Pickup ready in 2 hrs • Gomti Nagar'}
+          </span>
         </div>
       </div>
 
@@ -273,10 +545,8 @@ function ShopContent() {
 
         <div className="lg:col-span-9">
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-              {[1, 2, 3, 4, 5, 6].map((n) => (
-                <Skeleton key={n} className="h-96" />
-              ))}
+            <div className="bg-white rounded-3xl border border-[#E8DFD5]">
+              <CakeLoader label="Preparing our patisserie menu..." />
             </div>
           ) : filtered.length === 0 ? (
             <EmptyState
@@ -370,23 +640,107 @@ function ShopContent() {
         </div>
       </div>
 
-      {/* Mobile Filter Drawer */}
-      {mobileFilterOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex justify-end lg:hidden">
-          <div className="w-80 max-w-full bg-[#FAF7F2] h-full p-6 overflow-y-auto space-y-6">
-            <div className="flex items-center justify-between border-b border-[#E8DFD5] pb-3">
-              <h3 className="font-bold font-serif text-lg text-[#30251F]">Filter Cakes</h3>
-              <button onClick={() => setMobileFilterOpen(false)}>
+      {/* Klarna-style Sort By Radio Sheet */}
+      {sortSheetOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setSortSheetOpen(false)}
+        >
+          <div
+            className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-6 pb-8 shadow-2xl space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 rounded-full bg-neutral-300 mx-auto -mt-2 sm:hidden" />
+            <div className="relative flex items-center justify-center">
+              <h3 className="font-bold text-base sm:text-lg text-[#111111]">Sort by</h3>
+              <button
+                type="button"
+                onClick={() => setSortSheetOpen(false)}
+                aria-label="Close sort options"
+                className="absolute right-0 p-1 text-neutral-600 hover:text-[#111111]"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <FilterControls />
-            <div className="flex gap-2 pt-4">
-              <button onClick={clearAllFilters} className="flex-1 py-2.5 rounded-xl border border-[#E8DFD5] bg-white text-xs font-semibold">
-                Reset
+
+            <div className="space-y-1">
+              {[
+                { id: 'popular', label: 'Recommended' },
+                { id: 'alpha', label: 'Alphabetical' },
+                { id: 'price-asc', label: 'Price: Low to High' },
+                { id: 'price-desc', label: 'Price: High to Low' },
+              ].map((opt) => {
+                const selected = sortBy === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => {
+                      setSortBy(opt.id as any);
+                      setSortSheetOpen(false);
+                    }}
+                    className="w-full py-3.5 px-1 flex items-center justify-between text-left hover:bg-neutral-50 rounded-xl transition-colors"
+                  >
+                    <span className={`text-sm ${selected ? 'font-semibold text-[#111111]' : 'font-medium text-neutral-800'}`}>
+                      {opt.label}
+                    </span>
+                    <span
+                      className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ${
+                        selected
+                          ? 'bg-[#111111]'
+                          : 'border border-neutral-300 bg-white'
+                      }`}
+                    >
+                      {selected && <span className="w-2 h-2 rounded-full bg-white" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mobbin-style Filter Modal / Sheet */}
+      {mobileFilterOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setMobileFilterOpen(false)}
+        >
+          <div
+            className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl max-h-[88vh] overflow-y-auto space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-lg text-[#111111]">Filter</h3>
+              <button
+                type="button"
+                onClick={() => setMobileFilterOpen(false)}
+                aria-label="Close filter"
+                className="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
               </button>
-              <button onClick={() => setMobileFilterOpen(false)} className="flex-1 py-2.5 rounded-xl bg-[#493329] text-[#FAF7F2] text-xs font-semibold">
-                Apply ({filtered.length})
+            </div>
+
+            <FilterControls />
+
+            <div className="flex gap-3 pt-2">
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="flex-1 py-3 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 text-xs sm:text-sm font-semibold text-[#111111]"
+              >
+                Clear all
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileFilterOpen(false)}
+                className="flex-1 py-3 rounded-full bg-[#111111] hover:bg-black text-white text-xs sm:text-sm font-semibold"
+              >
+                Done ({filtered.length})
               </button>
             </div>
           </div>

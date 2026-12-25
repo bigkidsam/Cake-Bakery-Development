@@ -13,12 +13,16 @@ import {
   MapPin,
   Calendar,
   MessageCircle,
+  Phone,
   ArrowLeft,
   AlertCircle,
   CheckCircle2,
   Sparkles,
 } from 'lucide-react';
 import { formatPrice } from '@/lib/utils';
+import BakingChefAnimation from '@/components/ui/BakingChefAnimation';
+import CakeLoader from '@/components/ui/CakeLoader';
+import DeliveryMapCard from '@/components/ui/DeliveryMapCard';
 
 export default function OrderTrackingPage({
   params,
@@ -76,11 +80,8 @@ export default function OrderTrackingPage({
   if (loading) {
     return (
       <div className="min-h-screen bg-bakery-50/50 flex items-center justify-center p-4">
-        <div className="bg-white p-8 rounded-3xl border border-bakery-200 shadow-xl max-w-sm w-full text-center space-y-4">
-          <div className="w-12 h-12 border-4 border-bakery-600 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm font-bold text-bakery-950 font-serif">
-            Locating Order #{params.orderNumber}...
-          </p>
+        <div className="bg-white p-6 rounded-3xl border border-bakery-200 shadow-xl max-w-sm w-full">
+          <CakeLoader label={`Locating Order #${params.orderNumber}...`} compact />
         </div>
       </div>
     );
@@ -167,37 +168,68 @@ export default function OrderTrackingPage({
           transition={{ duration: 0.4 }}
           className="bg-white p-6 sm:p-8 rounded-3xl border border-bakery-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
         >
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-bakery-600 bg-bakery-100 px-3 py-1 rounded-full flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                <span>Order Confirmed</span>
-              </span>
-              <span className="veg-indicator bg-white">
-                <span className="veg-indicator-dot" />
-              </span>
+          <div className="flex items-center gap-3">
+            <div className="bg-[#4D081D] rounded-2xl p-1.5 shrink-0 hidden sm:block">
+              <BakingChefAnimation size="sm" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black font-serif text-bakery-950 mt-2">
-              Order #{order.orderNumber}
-            </h1>
-            <p className="text-xs text-bakery-700 mt-1">
-              Placed on {new Date(order.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' })}
-            </p>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-bakery-600 bg-bakery-100 px-3 py-1 rounded-full flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Order Confirmed</span>
+                </span>
+                <span className="veg-indicator bg-white">
+                  <span className="veg-indicator-dot" />
+                </span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-black font-serif text-bakery-950 mt-2">
+                Order #{order.orderNumber}
+              </h1>
+              <p className="text-xs text-bakery-700 mt-1">
+                Placed on {new Date(order.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' })}
+              </p>
+            </div>
           </div>
 
-          {/* WhatsApp Direct Action */}
-          <motion.a
-            whileTap={{ scale: 0.96 }}
-            whileHover={{ scale: 1.02 }}
-            href={`https://wa.me/919876543210?text=${whatsappText}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-3 rounded-2xl text-xs font-bold shadow-md shadow-emerald-600/20 transition-all"
-          >
-            <MessageCircle className="w-4 h-4" />
-            <span>Chat with Kitchen (WhatsApp)</span>
-          </motion.a>
+          {/* Gojek-style Circular Green Call & Chat Buttons with Red Notification Badge */}
+          <div className="flex items-center gap-3 self-end sm:self-center">
+            <a
+              href="tel:+919876543210"
+              aria-label="Call kitchen"
+              title="Call Anvika Bakers Kitchen"
+              className="w-11 h-11 rounded-full bg-[#15803D] hover:bg-[#166534] text-white flex items-center justify-center shadow-md transition-transform active:scale-95"
+            >
+              <Phone className="w-5 h-5" />
+            </a>
+
+            <motion.a
+              whileTap={{ scale: 0.95 }}
+              whileHover={{ scale: 1.03 }}
+              href={`https://wa.me/919876543210?text=${whatsappText}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat with kitchen on WhatsApp"
+              title="Chat with Kitchen (1 update)"
+              className="relative w-11 h-11 rounded-full bg-[#15803D] hover:bg-[#166534] text-white flex items-center justify-center shadow-md transition-colors"
+            >
+              <MessageCircle className="w-5 h-5" />
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#DC2626] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                1
+              </span>
+            </motion.a>
+          </div>
         </motion.div>
+
+        {/* DoorDash-style Live Delivery Route Map with Pins */}
+        <DeliveryMapCard
+          customerName={order.customerName || 'You'}
+          locality={order.locality || 'Gomti Nagar'}
+          stageIdx={currentIndex}
+          assignedFleet={order.assignedFleet}
+          riderName={order.riderName}
+          riderPhone={order.riderPhone}
+          trackingUrl={order.trackingUrl}
+        />
 
         {/* Visual Progress Timeline with Animated Delivery Milestone */}
         <motion.div

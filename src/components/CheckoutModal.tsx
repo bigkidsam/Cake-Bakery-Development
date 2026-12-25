@@ -13,9 +13,13 @@ import {
   ArrowRight,
   Tag,
   CheckCircle2,
+  Lock,
+  Check,
+  Trophy,
 } from 'lucide-react';
 import { formatPrice } from '@/lib/utils';
 import { CartItem } from './CakeCustomizerModal';
+import DeliveryDatePicker from './ui/DeliveryDatePicker';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -110,14 +114,16 @@ export default function CheckoutModal({
   const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0;
   const totalAmount = Math.max(0, subtotal + deliveryCharge - discountAmount);
 
-  const handleApplyCoupon = async () => {
+  const handleApplyCoupon = async (codeOverride?: string) => {
     setCouponMsg('');
-    if (!couponInput.trim()) return;
+    const codeToUse = (codeOverride ?? couponInput).trim().toUpperCase();
+    if (!codeToUse) return;
+    if (codeOverride) setCouponInput(codeToUse);
     try {
       const res = await fetch('/api/coupons/validate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: couponInput.trim(), cartSubtotal: subtotal }),
+        body: JSON.stringify({ code: codeToUse, cartSubtotal: subtotal }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -204,18 +210,42 @@ export default function CheckoutModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
       <div className="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] overflow-y-auto shadow-2xl relative border border-bakery-200 flex flex-col">
-        <div className="sticky top-0 bg-white/95 backdrop-blur-md px-6 py-4 border-b border-bakery-100 flex items-center justify-between z-10">
-          <div>
-            <h2 className="text-lg font-bold text-charcoal font-serif">
-              Secure Checkout — Anvika Bakers
-            </h2>
-            <p className="text-xs text-chocolate/80">
-              100% Eggless • Fresh Delivery from Gomti Nagar, Lucknow
-            </p>
+        <div className="sticky top-0 bg-white/95 backdrop-blur-md px-6 pt-4 pb-3 border-b border-neutral-200 z-10 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-base font-bold tracking-tight text-[#111111]">
+                ANVIKA BAKERS
+              </span>
+              <span className="text-neutral-300">|</span>
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-neutral-600">
+                <Lock className="w-3.5 h-3.5" />
+                Secure checkout
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close checkout"
+              className="text-neutral-400 hover:text-[#111111] p-1 rounded-full"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-700 p-1 rounded-full">
-            <X className="w-5 h-5" />
-          </button>
+
+          <div className="grid grid-cols-3 gap-2 text-[11px] font-semibold">
+            <div className="space-y-1">
+              <span className="text-[#111111]">1. Delivery</span>
+              <div className="h-0.5 bg-[#111111] rounded-full" />
+            </div>
+            <div className="space-y-1">
+              <span className="text-neutral-500">2. Schedule</span>
+              <div className="h-0.5 bg-neutral-200 rounded-full" />
+            </div>
+            <div className="space-y-1">
+              <span className="text-neutral-500">3. Payment</span>
+              <div className="h-0.5 bg-neutral-200 rounded-full" />
+            </div>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
@@ -259,147 +289,244 @@ export default function CheckoutModal({
             </div>
           )}
 
-          {/* 1. Customer & Address */}
-          <div className="space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-charcoal flex items-center gap-1.5">
-              <MapPin className="w-4 h-4 text-chocolate" />
-              <span>1. Recipient &amp; Delivery Address</span>
-            </h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input
-                type="text"
-                required
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Recipient Full Name *"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-bakery-200 text-xs"
-              />
-              <input
-                type="tel"
-                required
-                maxLength={10}
-                value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-                placeholder="10-Digit Mobile (WhatsApp) *"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-bakery-200 text-xs"
-              />
+          {/* 1. Customer & Address (Farfetch-style Text Fields with Validation Checkmarks) */}
+          <div className="space-y-3.5">
+            <div>
+              <h3 className="text-lg font-bold text-[#111111]">Add your delivery address</h3>
+              <p className="text-[11px] text-neutral-500 mt-0.5">* Required fields</p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <select
-                value={locality}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setLocality(val);
-                  const z = zones.find((item) => item.name === val);
-                  if (z) setPincode(z.pincodes.split(',')[0].trim());
-                }}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-bakery-200 text-xs bg-white font-semibold"
-              >
-                {(zones.length > 0 ? zones : [{ name: 'Gomti Nagar' }, { name: 'Indira Nagar' }, { name: 'Chinhat' }]).map((z) => (
-                  <option key={z.name} value={z.name}>
-                    {z.name} {z.deliveryCharge > 0 ? `(+₹${z.deliveryCharge})` : '(Free Delivery)'}
-                  </option>
-                ))}
-              </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="text-xs font-medium text-[#111111] block mb-1">
+                  Recipient full name *
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    required
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="e.g. Priya Verma"
+                    className="w-full h-11 px-3.5 pr-9 rounded-lg border border-neutral-300 focus:border-[#111111] text-sm text-[#111111] placeholder:text-neutral-400 focus:outline-none transition-colors"
+                  />
+                  {customerName.trim().length >= 2 && (
+                    <Check className="w-4 h-4 text-[#0F766E] stroke-[2.5] absolute right-3 top-1/2 -translate-y-1/2" />
+                  )}
+                </div>
+              </div>
 
-              <input
-                type="text"
-                required
-                value={pincode}
-                onChange={(e) => setPincode(e.target.value)}
-                placeholder="PIN Code *"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-bakery-200 text-xs bg-cream/40 font-semibold"
-              />
+              <div>
+                <label className="text-xs font-medium text-[#111111] block mb-1">
+                  Mobile number (WhatsApp) *
+                </label>
+                <div className="relative">
+                  <input
+                    type="tel"
+                    required
+                    maxLength={10}
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    placeholder="10-digit mobile number"
+                    className="w-full h-11 px-3.5 pr-9 rounded-lg border border-neutral-300 focus:border-[#111111] text-sm text-[#111111] placeholder:text-neutral-400 focus:outline-none transition-colors"
+                  />
+                  {/^\d{10}$/.test(customerPhone.trim()) && (
+                    <Check className="w-4 h-4 text-[#0F766E] stroke-[2.5] absolute right-3 top-1/2 -translate-y-1/2" />
+                  )}
+                </div>
+              </div>
             </div>
 
-            <textarea
-              required
-              rows={2}
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="House/Flat No., Street, Landmark *"
-              className="w-full px-3.5 py-2 rounded-xl border border-bakery-200 text-xs"
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="text-xs font-medium text-[#111111] block mb-1">
+                  Locality / Delivery area *
+                </label>
+                <select
+                  value={locality}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setLocality(val);
+                    const z = zones.find((item) => item.name === val);
+                    if (z) setPincode(z.pincodes.split(',')[0].trim());
+                  }}
+                  className="w-full h-11 px-3.5 rounded-lg border border-neutral-300 focus:border-[#111111] text-sm bg-white font-medium text-[#111111] focus:outline-none"
+                >
+                  {(zones.length > 0 ? zones : [{ name: 'Gomti Nagar' }, { name: 'Indira Nagar' }, { name: 'Chinhat' }]).map((z) => (
+                    <option key={z.name} value={z.name}>
+                      {z.name} {z.deliveryCharge > 0 ? `(+₹${z.deliveryCharge})` : '(Free Delivery)'}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-[#111111] block mb-1">
+                  Lucknow PIN code *
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    required
+                    maxLength={6}
+                    value={pincode}
+                    onChange={(e) => setPincode(e.target.value)}
+                    placeholder="226010"
+                    className="w-full h-11 px-3.5 pr-9 rounded-lg border border-neutral-300 focus:border-[#111111] text-sm text-[#111111] placeholder:text-neutral-400 focus:outline-none transition-colors"
+                  />
+                  {/^\d{6}$/.test(pincode.trim()) && (
+                    <Check className="w-4 h-4 text-[#0F766E] stroke-[2.5] absolute right-3 top-1/2 -translate-y-1/2" />
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-medium text-[#111111] block mb-1">
+                Address *
+              </label>
+              <div className="relative">
+                <input
+                  type="text"
+                  required
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Start typing house/flat no., street, landmark"
+                  className="w-full h-11 px-3.5 pr-9 rounded-lg border border-neutral-300 focus:border-[#111111] text-sm text-[#111111] placeholder:text-neutral-400 focus:outline-none transition-colors"
+                />
+                {address.trim().length >= 6 && (
+                  <Check className="w-4 h-4 text-[#0F766E] stroke-[2.5] absolute right-3 top-1/2 -translate-y-1/2" />
+                )}
+              </div>
+            </div>
           </div>
 
           {/* 2. Delivery Date & Live Capacity Slots */}
           <div className="space-y-3 pt-2 border-t border-bakery-100">
             <h3 className="text-xs font-bold uppercase tracking-wider text-charcoal flex items-center gap-1.5">
               <Clock className="w-4 h-4 text-chocolate" />
-              <span>2. Delivery Date &amp; Slot</span>
+              <span>2. Schedule Delivery Date &amp; Slot</span>
             </h3>
 
-            <input
-              type="date"
-              required
-              value={slotDate}
-              min={new Date().toISOString().split('T')[0]}
-              onChange={(e) => setSlotDate(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-bakery-200 text-xs bg-white font-semibold"
+            <DeliveryDatePicker
+              slotDate={slotDate}
+              onDateChange={setSlotDate}
+              slotWindow={slotWindow}
+              onSlotChange={setSlotWindow}
+              slots={slots}
+              isDateBlocked={isDateBlocked}
             />
-
-            {isDateBlocked ? (
-              <p className="text-xs text-red-600 font-semibold">
-                This date is blocked for deliveries. Please choose another date.
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {slots.map((slot) => {
-                  const isSelected = slot.slotWindow === slotWindow;
-                  return (
-                    <button
-                      key={slot.id}
-                      type="button"
-                      disabled={slot.isFull}
-                      onClick={() => setSlotWindow(slot.slotWindow)}
-                      className={`p-2.5 rounded-xl border text-center transition-all ${
-                        slot.isFull
-                          ? 'opacity-45 bg-gray-100 border-gray-200 cursor-not-allowed'
-                          : isSelected
-                          ? 'border-chocolate bg-blush/40 text-charcoal ring-1 ring-chocolate'
-                          : 'border-bakery-200 bg-white hover:border-rosegold'
-                      }`}
-                    >
-                      <p className="text-xs font-bold">{slot.slotWindow}</p>
-                      <p className="text-[10px] font-semibold mt-0.5 text-emerald-700">
-                        {slot.isFull ? 'Slot Full' : `${slot.remaining} left`}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
           </div>
 
-          {/* 3. Coupon Code */}
-          <div className="space-y-2 pt-2 border-t border-bakery-100">
-            <label className="text-xs font-bold uppercase tracking-wider text-charcoal flex items-center gap-1.5">
-              <Tag className="w-4 h-4 text-chocolate" />
-              <span>3. Apply Coupon (Try WELCOME10 or LUCKNOW100)</span>
+          {/* 3. Gojek-style Vouchers & Promo Code */}
+          <div className="space-y-3 pt-2 border-t border-neutral-100">
+            <label className="text-xs font-bold uppercase tracking-wider text-[#111111] flex items-center gap-1.5">
+              <Tag className="w-4 h-4 text-[#15803D]" />
+              <span>3. Vouchers &amp; Promo Code</span>
             </label>
+
             <div className="flex gap-2">
               <input
                 type="text"
                 value={couponInput}
                 onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                placeholder="Enter coupon code"
-                className="flex-1 px-3.5 py-2 rounded-xl border border-bakery-200 text-xs uppercase font-bold"
+                placeholder="Have a promo code? Enter it here..."
+                className="flex-1 h-10 px-4 rounded-full border border-neutral-200 bg-neutral-50 text-xs uppercase font-bold focus:outline-none focus:border-[#111111]"
               />
               <button
                 type="button"
-                onClick={handleApplyCoupon}
-                className="px-4 py-2 rounded-xl bg-charcoal text-cream text-xs font-bold hover:bg-chocolate"
+                onClick={() => handleApplyCoupon()}
+                className="px-5 h-10 rounded-full bg-[#111111] text-white text-xs font-bold hover:bg-black"
               >
                 Apply
               </button>
             </div>
+
             {couponMsg && (
-              <p className={`text-xs font-semibold ${appliedCoupon ? 'text-emerald-700' : 'text-red-600'}`}>
+              <p className={`text-xs font-semibold ${appliedCoupon ? 'text-[#15803D]' : 'text-red-600'}`}>
                 {couponMsg}
               </p>
             )}
+
+            {/* Gojek-style Voucher Cards with Most Saving Badge */}
+            <div className="space-y-2.5 pt-1">
+              {[
+                {
+                  code: 'WELCOME10',
+                  title: '10% off (up to ₹150)',
+                  sub: 'Min. order ₹499',
+                  best: true,
+                  tags: ['Delivery', 'Pickup'],
+                },
+                {
+                  code: 'LUCKNOW100',
+                  title: '₹100 instant discount',
+                  sub: 'Min. order ₹899',
+                  best: false,
+                  tags: ['Lucknow', '3-hr slot'],
+                },
+              ].map((v) => {
+                const isApplied = appliedCoupon?.code === v.code;
+                return (
+                  <div
+                    key={v.code}
+                    className={`relative rounded-2xl border p-4 transition-all ${
+                      isApplied
+                        ? 'border-[#15803D] bg-[#F2FBF5]'
+                        : 'border-neutral-200 bg-white'
+                    }`}
+                  >
+                    {v.best && (
+                      <span className="absolute -top-2.5 right-3 inline-flex items-center gap-1 bg-[#15803D] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-sm">
+                        <Trophy className="w-3 h-3" />
+                        <span>Most saving</span>
+                      </span>
+                    )}
+
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="space-y-0.5">
+                        <p className="text-sm font-bold text-[#111111]">{v.title}</p>
+                        <p className="text-xs font-semibold text-[#15803D]">
+                          Code: {v.code} • {v.sub}
+                        </p>
+                      </div>
+
+                      {isApplied ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAppliedCoupon(null);
+                            setCouponMsg('');
+                          }}
+                          className="px-4 py-1.5 rounded-full border border-[#B91C1C] text-[#B91C1C] hover:bg-red-50 text-xs font-bold shrink-0"
+                        >
+                          Remove
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleApplyCoupon(v.code)}
+                          className="px-4 py-1.5 rounded-full border border-[#15803D] text-[#15803D] hover:bg-[#EAF6EE] text-xs font-bold shrink-0"
+                        >
+                          Apply
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 mt-2.5 pt-2 border-t border-dashed border-neutral-200">
+                      {v.tags.map((t) => (
+                        <span
+                          key={t}
+                          className="px-2 py-0.5 rounded-md bg-[#F2FBF5] border border-[#D1FAE5] text-[10px] font-semibold text-[#15803D]"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           {/* 4. Payment Mode */}

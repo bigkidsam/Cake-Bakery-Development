@@ -7,6 +7,7 @@ import { AddonItem } from '@/components/CakeCustomizerModal';
 import { useToast } from '@/components/ui/Toast';
 import { useCart } from '@/context/CartContext';
 import { formatPrice } from '@/lib/utils';
+import { CAKE_COLORS, CakeColorPicker } from '@/components/ui/CakeColorPicker';
 import {
   ChevronLeft,
   ChevronRight,
@@ -73,6 +74,7 @@ export default function CustomCakeStudioPage() {
   const [design, setDesign] = useState(DESIGNS[0]);
   const [decoration, setDecoration] = useState(DECORATIONS[0]);
   const [cakeMessage, setCakeMessage] = useState('');
+  const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [specialNotes, setSpecialNotes] = useState('');
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -137,6 +139,14 @@ export default function CustomCakeStudioPage() {
   };
 
   const handleAddToCart = () => {
+    const colorLabels = selectedColors
+      .map((id) => CAKE_COLORS.find((c) => c.id === id)?.label)
+      .filter(Boolean)
+      .join(', ');
+    const combinedNotes = [colorLabels ? `Theme Colors: ${colorLabels}` : '', specialNotes.trim()]
+      .filter(Boolean)
+      .join(' | ');
+
     addToCart({
       id: `custom-${Date.now()}`,
       productId: 'custom-studio',
@@ -149,7 +159,7 @@ export default function CustomCakeStudioPage() {
       basePrice: size.basePrice + flavor.upgrade + design.upgrade + decoration.price,
       cakeMessage: cakeMessage.trim(),
       photoUrl: photoUrl || undefined,
-      specialNotes: specialNotes.trim() || undefined,
+      specialNotes: combinedNotes || undefined,
       selectedAddons: selectedAddons.map((a) => ({ addonId: a.id, name: a.name, price: a.price })),
       totalPrice,
       quantity: 1,
@@ -202,21 +212,38 @@ export default function CustomCakeStudioPage() {
   return (
     <AppShell>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 pb-28 lg:pb-12">
-        {/* Studio Header & Progress */}
-        <div className="space-y-4">
+        {/* Modern 9-Step Progress Indicator */}
+        <div className="bg-white rounded-3xl border border-neutral-200/80 p-5 sm:p-6 shadow-sm space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-widest text-[#C5A477]">
                 9-Step Bespoke Configurator
               </p>
-              <h1 className="text-3xl font-bold font-serif text-[#30251F]">Custom Cake Studio</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold font-serif text-[#111111]">
+                Custom Cake Studio
+              </h1>
             </div>
-            <span className="text-xs font-semibold text-[#82756D]">
-              Step <strong className="text-[#30251F]">{step}</strong> of {STEPS.length}: {STEPS[step - 1]}
-            </span>
+            <div className="flex items-center gap-2.5">
+              <span className="text-xs font-semibold text-neutral-500">
+                Step <strong className="text-[#111111]">{step}</strong> of {STEPS.length}:{' '}
+                <span className="text-[#111111]">{STEPS[step - 1]}</span>
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-[#EAF6EE] text-[#15803D] text-[11px] font-bold">
+                {Math.round((step / STEPS.length) * 100)}%
+              </span>
+            </div>
           </div>
 
-          <div className="grid grid-cols-9 gap-1.5">
+          {/* Smooth Continuous Progress Bar */}
+          <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-[#493329] to-[#15803D] rounded-full transition-all duration-300"
+              style={{ width: `${Math.round((step / STEPS.length) * 100)}%` }}
+            />
+          </div>
+
+          {/* Clickable Step Nodes */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
             {STEPS.map((label, idx) => {
               const sNum = idx + 1;
               const isDone = step > sNum;
@@ -226,17 +253,27 @@ export default function CustomCakeStudioPage() {
                   key={label}
                   type="button"
                   onClick={() => setStep(sNum)}
-                  className="text-left group focus:outline-none"
                   title={label}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all whitespace-nowrap shrink-0 ${
+                    isCurrent
+                      ? 'bg-[#111111] text-white border-[#111111] shadow-sm'
+                      : isDone
+                      ? 'bg-[#EAF6EE] text-[#15803D] border-[#BBF7D0]'
+                      : 'bg-neutral-50 text-neutral-500 border-neutral-200 hover:border-neutral-300'
+                  }`}
                 >
-                  <div
-                    className={`h-2 rounded-full transition-colors ${
-                      isCurrent ? 'bg-[#493329]' : isDone ? 'bg-[#477A5B]' : 'bg-[#E8DFD5]'
+                  <span
+                    className={`w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center ${
+                      isCurrent
+                        ? 'bg-white text-[#111111]'
+                        : isDone
+                        ? 'bg-[#15803D] text-white'
+                        : 'bg-neutral-200 text-neutral-600'
                     }`}
-                  />
-                  <span className="hidden md:block text-[10px] mt-1 font-medium text-[#82756D] truncate">
-                    {sNum}. {label}
+                  >
+                    {isDone ? '✓' : sNum}
                   </span>
+                  <span>{label}</span>
                 </button>
               );
             })}
@@ -390,8 +427,21 @@ export default function CustomCakeStudioPage() {
                   />
                 </div>
                 <div>
+                  <label className="text-xs font-semibold text-[#30251F] block mb-2">
+                    Frosting &amp; Theme Colors {selectedColors.length > 0 ? `(${selectedColors.length} selected)` : '(Optional)'}
+                  </label>
+                  <CakeColorPicker
+                    selectedIds={selectedColors}
+                    onToggle={(id) =>
+                      setSelectedColors((prev) =>
+                        prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]
+                      )
+                    }
+                  />
+                </div>
+                <div>
                   <label className="text-xs font-semibold text-[#30251F] block mb-1.5">
-                    Special Baker Instructions (Color palette, sweetness level)
+                    Special Baker Instructions (Sweetness level, styling notes)
                   </label>
                   <textarea
                     rows={3}

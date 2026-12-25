@@ -9,12 +9,15 @@ import SimilarProducts3DSection from '@/components/product/SimilarProducts3DSect
 import { useToast } from '@/components/ui/Toast';
 import { useCart } from '@/context/CartContext';
 import { formatPrice } from '@/lib/utils';
+import CakeLoader from '@/components/ui/CakeLoader';
 import {
   extractProductIngredients,
   IngredientCategory,
 } from '@/lib/ingredients';
 import {
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   Star,
   Share2,
   Clock,
@@ -41,7 +44,8 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
   const [reviews, setReviews] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [activeImg, setActiveImg] = useState<string>('');
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [fullscreenImg, setFullscreenImg] = useState(false);
   const [selectedVariantId, setSelectedVariantId] = useState('');
   const [selectedFlavor, setSelectedFlavor] = useState('');
@@ -49,6 +53,7 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
   const [isCustomizing, setIsCustomizing] = useState(false);
 
   const [rating, setRating] = useState(5);
+  const [selectedTags, setSelectedTags] = useState<string[]>(['Reasonable price', 'Quick delivery']);
   const [comment, setComment] = useState('');
   const [authorName, setAuthorName] = useState('');
 
@@ -63,7 +68,7 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
         const found = list.find((p: Product) => p.slug === params.slug);
         if (found) {
           setProduct(found);
-          setActiveImg(found.imageUrl);
+          setActiveIndex(0);
           if (found.variants?.[0]) setSelectedVariantId(found.variants[0].id);
           fetch(`/api/reviews?productId=${found.id}`)
             .then((r) => r.json())
@@ -89,6 +94,20 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
     }
     return list;
   }, [product]);
+
+  const activeImg = gallery[activeIndex] || product?.imageUrl || '';
+
+  const handlePrevSlide = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    if (gallery.length <= 1) return;
+    setActiveIndex((prev) => (prev - 1 + gallery.length) % gallery.length);
+  };
+
+  const handleNextSlide = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    if (gallery.length <= 1) return;
+    setActiveIndex((prev) => (prev + 1) % gallery.length);
+  };
 
   const flavors = useMemo(() => {
     if (product?.flavorsJson) {
@@ -146,16 +165,19 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
 
   const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!product || !comment.trim()) return;
+    const tagPrefix = selectedTags.length > 0 ? `[${selectedTags.join(' • ')}] ` : '';
+    const finalComment = `${tagPrefix}${comment.trim()}`.trim();
+    if (!product || !finalComment) return;
     const res = await fetch('/api/reviews', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ productId: product.id, authorName, rating, comment }),
+      body: JSON.stringify({ productId: product.id, authorName, rating, comment: finalComment }),
     });
     const data = await res.json();
     if (res.ok) {
       setReviews((prev) => [data.review, ...prev]);
       setComment('');
+      setSelectedTags([]);
       showToast('Review submitted!', 'success');
     }
   };
@@ -163,7 +185,9 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
   if (loading) {
     return (
       <AppShell>
-        <div className="max-w-6xl mx-auto p-12 text-center text-xs text-[#82756D]">Loading patisserie details...</div>
+        <div className="max-w-6xl mx-auto p-12">
+          <CakeLoader label="Loading cake details..." />
+        </div>
       </AppShell>
     );
   }
@@ -195,19 +219,89 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
         </Link>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Left Side: Zoomable Product Image + Thumbnail Gallery */}
+          {/* Left Side: Multi-Photo Slide Carousel + Thumbnail Strip */}
           <div className="lg:col-span-6 space-y-4">
-            <div className="relative aspect-square rounded-3xl overflow-hidden bg-white border border-[#E8DFD5] shadow-sm group">
-              <Image
-                src={activeImg || product.imageUrl}
-                alt={product.name}
-                fill
-                className="object-cover group-hover:scale-110 transition-transform duration-500 cursor-zoom-in"
-                onClick={() => setFullscreenImg(true)}
-                unoptimized
-              />
+            <div
+              className="relative aspect-square rounded-3xl overflow-hidden bg-white border border-[#E8DFD5] shadow-sm group select-none"
+              onTouchStart={(e) => setTouchStartX(e.touches[0].clientX)}
+              onTouchEnd={(e) => {
+                if (touchStartX === null || gallery.length <= 1) return;
+                const diff = touchStartX - e.changedTouches[0].clientX;
+                if (diff > 40) handleNextSlide();
+                else if (diff < -40) handlePrevSlide();
+                setTouchStartX(null);
+              }}
+            >
+              <div
+                className="flex h-full w-full transition-transform duration-500 ease-out"
+                style={{ transform: `translateX(-${activeIndex * 100}%)` }}
+              >
+                {gallery.map((imgUrl, idx) => (
+                  <div
+                    key={idx}
+                    className="relative h-full w-full shrink-0 cursor-zoom-in"
+                    onClick={() => setFullscreenImg(true)}
+                  >
+                    <Image
+                      src={imgUrl}
+                      alt={`${product.name} photo ${idx + 1}`}
+                      fill
+                      className="object-cover"
+                      priority={idx === 0}
+                      unoptimized
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {gallery.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handlePrevSlide}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white p-2 rounded-full border border-[#E8DFD5] text-[#30251F] shadow-md transition-opacity sm:opacity-0 sm:group-hover:opacity-100"
+                    aria-label="Previous photo"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNextSlide}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white p-2 rounded-full border border-[#E8DFD5] text-[#30251F] shadow-md transition-opacity sm:opacity-0 sm:group-hover:opacity-100"
+                    aria-label="Next photo"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+
+                  <span className="absolute top-4 right-4 bg-black/60 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full backdrop-blur-sm">
+                    {activeIndex + 1} / {gallery.length}
+                  </span>
+
+                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-black/35 px-2.5 py-1.5 rounded-full backdrop-blur-sm">
+                    {gallery.map((_, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveIndex(idx);
+                        }}
+                        className={`h-2 rounded-full transition-all ${
+                          activeIndex === idx ? 'w-5 bg-white' : 'w-2 bg-white/60 hover:bg-white/90'
+                        }`}
+                        aria-label={`Go to photo ${idx + 1}`}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+
               <button
-                onClick={() => setFullscreenImg(true)}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setFullscreenImg(true);
+                }}
                 className="absolute bottom-4 right-4 bg-white/90 hover:bg-white p-2.5 rounded-full border border-[#E8DFD5] text-[#30251F] shadow-sm"
                 aria-label="Open full-screen image viewer"
               >
@@ -216,13 +310,14 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
             </div>
 
             {gallery.length > 1 && (
-              <div className="flex gap-3">
+              <div className="flex gap-3 overflow-x-auto pb-1">
                 {gallery.map((imgUrl, idx) => (
                   <button
                     key={idx}
-                    onClick={() => setActiveImg(imgUrl)}
-                    className={`relative w-20 h-20 rounded-2xl overflow-hidden border-2 transition-all ${
-                      activeImg === imgUrl ? 'border-[#493329]' : 'border-[#E8DFD5] opacity-70 hover:opacity-100'
+                    type="button"
+                    onClick={() => setActiveIndex(idx)}
+                    className={`relative w-20 h-20 shrink-0 rounded-2xl overflow-hidden border-2 transition-all ${
+                      activeIndex === idx ? 'border-[#493329] ring-2 ring-[#C5A477]/40' : 'border-[#E8DFD5] opacity-70 hover:opacity-100'
                     }`}
                   >
                     <Image src={imgUrl} alt={`${product.name} view ${idx + 1}`} fill className="object-cover" unoptimized />
@@ -257,26 +352,59 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
               <span className="text-xs text-[#82756D] font-normal ml-2">({activeVariant?.weightLabel})</span>
             </div>
 
-            {/* Weight Selection */}
-            <div className="space-y-2">
+            {/* Klarna-style Weight Option Cards with Inset Divider */}
+            <div className="space-y-2.5">
               <label className="text-xs font-bold uppercase tracking-wider text-[#30251F]">
                 Select Weight
               </label>
-              <div className="flex flex-wrap gap-2">
-                {product.variants.map((v) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    onClick={() => setSelectedVariantId(v.id)}
-                    className={`px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all ${
-                      activeVariant?.id === v.id
-                        ? 'bg-[#493329] text-[#FAF7F2] border-[#493329]'
-                        : 'bg-white text-[#30251F] border-[#E8DFD5] hover:border-[#C5A477]'
-                    }`}
-                  >
-                    {v.weightLabel} • {formatPrice(v.price)}
-                  </button>
-                ))}
+              <div className="space-y-2.5">
+                {product.variants.map((v, idx) => {
+                  const isSelected = activeVariant?.id === v.id;
+                  const isBestValue = product.variants.length > 1 && idx === product.variants.length - 1;
+                  const isPopular = idx === 0;
+                  return (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onClick={() => setSelectedVariantId(v.id)}
+                      className={`w-full text-left bg-white rounded-2xl p-4 border transition-all shadow-sm ${
+                        isSelected
+                          ? 'border-[#111111] ring-1 ring-[#111111]'
+                          : 'border-neutral-200/80 hover:border-neutral-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-bold text-[#111111]">{v.weightLabel}</p>
+                          <p className="text-xs text-neutral-500 mt-0.5">
+                            {v.price >= 499 ? 'Free Gomti Nagar delivery' : 'Same-day 3-hr delivery'}
+                          </p>
+                        </div>
+                        <span className="text-base font-bold text-[#111111]">
+                          {formatPrice(v.price)}
+                        </span>
+                      </div>
+
+                      {/* Inset Hairline Divider */}
+                      <div className="h-px bg-neutral-200/80 my-2.5" />
+
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-[#15803D]">
+                          100% Eggless • Earn 50 pts
+                        </span>
+                        {isBestValue ? (
+                          <span className="px-2 py-0.5 rounded-md bg-[#D9F99D] text-[#111111] text-[11px] font-bold">
+                            Best value
+                          </span>
+                        ) : isPopular ? (
+                          <span className="text-[11px] font-semibold text-[#5B21B6]">
+                            Popular
+                          </span>
+                        ) : null}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -298,14 +426,27 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
               </select>
             </div>
 
-            {/* Delivery Availability & Quantity */}
+            {/* Delivery Availability & DoorDash-style Pill Quantity Stepper */}
             <div className="flex flex-wrap items-center gap-3 text-xs">
-              <div className="flex items-center border border-[#E8DFD5] rounded-xl bg-white overflow-hidden">
-                <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="p-2.5 hover:bg-[#F0E9DF]">
+              <div className="inline-flex items-center gap-2 bg-[#F3F4F6] border border-neutral-200/80 rounded-full px-2 py-1">
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  disabled={quantity <= 1}
+                  aria-label="Decrease quantity"
+                  className="w-7 h-7 rounded-full hover:bg-white disabled:opacity-40 flex items-center justify-center text-[#111111] transition-colors"
+                >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
-                <span className="px-4 font-bold">{quantity}</span>
-                <button type="button" onClick={() => setQuantity((q) => q + 1)} className="p-2.5 hover:bg-[#F0E9DF]">
+                <span className="min-w-[20px] text-center text-sm font-bold text-[#111111]">
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => q + 1)}
+                  aria-label="Increase quantity"
+                  className="w-7 h-7 rounded-full hover:bg-white flex items-center justify-center text-[#111111] transition-colors"
+                >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -517,36 +658,118 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
             )}
           </div>
 
-          <form onSubmit={handleReviewSubmit} className="bg-white p-6 rounded-2xl border border-[#E8DFD5] space-y-4 h-fit">
-            <h3 className="text-base font-bold font-serif text-[#30251F]">Write a Review</h3>
-            <input
-              type="text"
-              value={authorName}
-              onChange={(e) => setAuthorName(e.target.value)}
-              placeholder="Your Name (e.g. Rohan, Gomti Nagar)"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DFD5] text-xs"
-            />
-            <select
-              value={rating}
-              onChange={(e) => setRating(Number(e.target.value))}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DFD5] text-xs bg-white font-medium"
+          <form onSubmit={handleReviewSubmit} className="bg-white p-5 sm:p-6 rounded-3xl border border-neutral-200/80 shadow-sm space-y-5 h-fit">
+            {/* Top Product Summary + 3 Emoji Rating Pills */}
+            <div className="bg-[#F8F9FA] rounded-2xl p-4 border border-neutral-200/60 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="relative w-10 h-10 rounded-xl overflow-hidden bg-white border border-neutral-200 shrink-0">
+                    <Image src={product.imageUrl} alt={product.name} fill className="object-cover" unoptimized />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-[#161B26] truncate">{product.name}</p>
+                    <p className="text-xs text-neutral-500">Rate your cake experience</p>
+                  </div>
+                </div>
+                <span className="text-sm font-bold text-[#161B26] shrink-0">
+                  {formatPrice(activeVariant?.price || 0)}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { label: 'Bad', emoji: '😡', value: 2, activeClass: 'border-red-500 bg-red-50 text-red-900' },
+                  { label: 'OK', emoji: '😐', value: 3, activeClass: 'border-amber-500 bg-amber-50 text-amber-900' },
+                  { label: 'Great', emoji: '😍', value: 5, activeClass: 'border-[#22C55E] bg-[#ECFDF3] text-[#161B26]' },
+                ].map((opt) => {
+                  const isActive = rating === opt.value;
+                  return (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => setRating(opt.value)}
+                      className={`py-2.5 px-3 rounded-full border text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all ${
+                        isActive
+                          ? opt.activeClass
+                          : 'border-transparent bg-[#EAECF0] text-[#161B26] hover:bg-neutral-200'
+                      }`}
+                    >
+                      <span className="text-base leading-none">{opt.emoji}</span>
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Dynamic Heading + Highlight Pills */}
+            <div className="space-y-3">
+              <h3 className="text-xl font-bold text-[#161B26]">
+                {rating >= 4
+                  ? 'What made it great?'
+                  : rating === 3
+                  ? 'What felt just OK?'
+                  : 'What could be better?'}
+              </h3>
+
+              <div className="flex flex-wrap gap-2">
+                {[
+                  'Fresh & soft',
+                  'Reasonable price',
+                  'Quick delivery',
+                  'Beautiful design',
+                  'Rich taste',
+                  '100% eggless quality',
+                ].map((tag) => {
+                  const active = selectedTags.includes(tag);
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() =>
+                        setSelectedTags((prev) =>
+                          prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+                        )
+                      }
+                      className={`px-3.5 py-2 rounded-full text-xs font-medium transition-colors ${
+                        active
+                          ? 'bg-[#161B26] text-white'
+                          : 'bg-[#EEF0F4] text-[#161B26] hover:bg-neutral-200'
+                      }`}
+                    >
+                      {tag}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <input
+                type="text"
+                value={authorName}
+                onChange={(e) => setAuthorName(e.target.value)}
+                placeholder="Your name (e.g. Rohan, Gomti Nagar)"
+                className="w-full px-4 py-2.5 rounded-xl bg-[#F3F4F6] border border-transparent focus:border-[#161B26] focus:bg-white text-xs text-[#161B26] placeholder:text-neutral-500 focus:outline-none"
+              />
+              <textarea
+                rows={3}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="Share your impressions with us"
+                className="w-full px-4 py-3 rounded-2xl bg-[#F3F4F6] border border-transparent focus:border-[#161B26] focus:bg-white text-xs sm:text-sm text-[#161B26] placeholder:text-neutral-500 focus:outline-none"
+              />
+            </div>
+
+            <p className="text-[11px] text-neutral-500 text-center">
+              By submitting, your review will be visible to other customers.
+            </p>
+
+            <button
+              type="submit"
+              className="w-full bg-[#161B26] hover:bg-black text-white py-3.5 rounded-2xl text-sm font-semibold transition-colors"
             >
-              <option value={5}>5 Stars — Loved It</option>
-              <option value={4}>4 Stars — Very Good</option>
-              <option value={3}>3 Stars — Good</option>
-              <option value={2}>2 Stars — Needs Improvement</option>
-              <option value={1}>1 Star — Poor</option>
-            </select>
-            <textarea
-              required
-              rows={3}
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="Share your experience with taste and delivery..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DFD5] text-xs"
-            />
-            <button type="submit" className="bg-[#493329] text-[#FAF7F2] px-5 py-2.5 rounded-xl text-xs font-semibold">
-              Submit Review
+              Submit
             </button>
           </form>
         </div>
@@ -581,10 +804,39 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
       {/* Fullscreen Image Viewer */}
       {fullscreenImg && (
         <div className="fixed inset-0 z-[80] bg-black/90 flex items-center justify-center p-4" onClick={() => setFullscreenImg(false)}>
-          <button className="absolute top-6 right-6 text-white p-2 rounded-full bg-white/10 hover:bg-white/20">
+          <button
+            type="button"
+            className="absolute top-6 right-6 text-white p-2 rounded-full bg-white/10 hover:bg-white/20"
+            aria-label="Close fullscreen viewer"
+          >
             <X className="w-6 h-6" />
           </button>
-          <div className="relative w-full max-w-3xl aspect-square">
+
+          {gallery.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={handlePrevSlide}
+                className="absolute left-4 sm:left-8 top-1/2 -translate-y-1/2 text-white p-3 rounded-full bg-white/15 hover:bg-white/25"
+                aria-label="Previous photo"
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNextSlide}
+                className="absolute right-4 sm:right-8 top-1/2 -translate-y-1/2 text-white p-3 rounded-full bg-white/15 hover:bg-white/25"
+                aria-label="Next photo"
+              >
+                <ChevronRight className="w-6 h-6" />
+              </button>
+              <span className="absolute bottom-6 left-1/2 -translate-x-1/2 text-white/90 text-xs font-semibold bg-white/10 px-3 py-1 rounded-full">
+                {activeIndex + 1} / {gallery.length}
+              </span>
+            </>
+          )}
+
+          <div className="relative w-full max-w-3xl aspect-square" onClick={(e) => e.stopPropagation()}>
             <Image src={activeImg || product.imageUrl} alt={product.name} fill className="object-contain" unoptimized />
           </div>
         </div>

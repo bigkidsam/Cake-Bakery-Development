@@ -14,6 +14,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { formatPrice } from '@/lib/utils';
+import { CAKE_COLORS, CakeColorPicker } from '@/components/ui/CakeColorPicker';
 
 export interface ProductVariant {
   id: string;
@@ -84,6 +85,7 @@ export default function CakeCustomizerModal({
   const [selectedVariantId, setSelectedVariantId] = useState<string>('');
   const [selectedFlavor, setSelectedFlavor] = useState<string>('Signature Flavor');
   const [creamType, setCreamType] = useState<string>('Fresh Cream');
+  const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [cakeMessage, setCakeMessage] = useState<string>('');
   const [specialNotes, setSpecialNotes] = useState<string>('');
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
@@ -112,6 +114,7 @@ export default function CakeCustomizerModal({
       setSelectedVariantId(product.variants[0].id);
       setSelectedFlavor(flavorsList[0]);
       setCreamType('Fresh Cream');
+      setSelectedColors([]);
       setCakeMessage('');
       setSpecialNotes('');
       setPhotoUrl(null);
@@ -177,6 +180,11 @@ export default function CakeCustomizerModal({
   };
 
   const handleConfirm = () => {
+    const colorLabels = selectedColors
+      .map((id) => CAKE_COLORS.find((c) => c.id === id)?.label)
+      .filter(Boolean)
+      .join(', ');
+
     const cartItem: CartItem = {
       id: `${product.id}-${selectedVariantId}-${Date.now()}`,
       productId: product.id,
@@ -185,7 +193,7 @@ export default function CakeCustomizerModal({
       variantId: currentVariant.id,
       weightLabel: currentVariant.weightLabel,
       selectedFlavor,
-      creamType,
+      creamType: colorLabels ? `${creamType} • Colors: ${colorLabels}` : creamType,
       basePrice: currentVariant.price + creamUpgrade,
       cakeMessage: cakeMessage.trim(),
       photoUrl: photoUrl || undefined,
@@ -329,6 +337,21 @@ export default function CakeCustomizerModal({
                     <option value="Fondant Finish">Designer Fondant Finish (+₹250)</option>
                   </select>
                 </div>
+              </div>
+
+              {/* Frosting / Theme Color Picker */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold uppercase tracking-wider text-charcoal block">
+                  Frosting / Theme Color {selectedColors.length > 0 ? `(${selectedColors.length})` : '(Optional)'}
+                </label>
+                <CakeColorPicker
+                  selectedIds={selectedColors}
+                  onToggle={(id) =>
+                    setSelectedColors((prev) =>
+                      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]
+                    )
+                  }
+                />
               </div>
 
               {/* 3. Message on Cake */}

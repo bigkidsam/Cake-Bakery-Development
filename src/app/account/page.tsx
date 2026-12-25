@@ -42,6 +42,12 @@ import {
   Menu,
   Eye,
   ChevronUp,
+  ChevronRight,
+  Gift,
+  Search,
+  Coins,
+  Link2,
+  Star,
 } from 'lucide-react';
 
 type TabKey =
@@ -67,6 +73,8 @@ export default function CustomerAccountPage() {
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+  const [questTab, setQuestTab] = useState<'active' | 'ended'>('active');
+  const [questIndex, setQuestIndex] = useState(0);
 
   // Personal Info Form
   const [editingPersonal, setEditingPersonal] = useState(false);
@@ -608,6 +616,371 @@ export default function CustomerAccountPage() {
                   ))}
                 </div>
 
+                {/* Klarna-style Rewards Club Cards */}
+                {(() => {
+                  const earnedPoints = Math.min(500, (customer.orders?.length || 0) * 50 + 50);
+                  const pct = Math.min(100, Math.round((earnedPoints / 500) * 100));
+                  const dashOffset = 150.8 - (150.8 * pct) / 100;
+                  return (
+                    <div className="space-y-4">
+                      <h2 className="text-lg font-bold text-[#111111]">Rewards club</h2>
+
+                      {/* Points Progress Card */}
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('orders')}
+                        className="w-full bg-white rounded-3xl p-5 border border-neutral-200/80 shadow-sm hover:border-neutral-300 transition-colors flex items-center justify-between gap-4 text-left"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
+                            <svg className="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
+                              <circle cx="28" cy="28" r="24" fill="none" stroke="#EFEFEF" strokeWidth="4" />
+                              <circle
+                                cx="28"
+                                cy="28"
+                                r="24"
+                                fill="none"
+                                stroke="#F59E0B"
+                                strokeWidth="4"
+                                strokeLinecap="round"
+                                strokeDasharray="150.8"
+                                strokeDashoffset={dashOffset}
+                              />
+                            </svg>
+                            <div className="absolute w-9 h-9 rounded-full bg-[#FBBF24] text-[#92400E] flex items-center justify-center shadow-inner">
+                              <Heart className="w-4 h-4 fill-[#92400E]" />
+                            </div>
+                          </div>
+                          <div>
+                            <p className="text-xs font-medium text-neutral-500">Your points</p>
+                            <p className="text-2xl font-bold text-[#111111] tracking-tight">
+                              {earnedPoints}{' '}
+                              <span className="text-lg font-semibold text-neutral-400">/500</span>
+                            </p>
+                          </div>
+                        </div>
+                        <ChevronRight className="w-5 h-5 text-neutral-400 shrink-0" />
+                      </button>
+
+                      {/* 3-Column Quick Action Cards */}
+                      <div className="grid grid-cols-3 gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('orders')}
+                          className="bg-white rounded-2xl p-4 border border-neutral-200/80 shadow-sm hover:border-neutral-300 flex flex-col items-center gap-2 transition-colors"
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-[#CCFBF1] text-[#0F766E] flex items-center justify-center">
+                            <Calendar className="w-5 h-5" />
+                          </div>
+                          <span className="text-xs font-semibold text-[#111111]">History</span>
+                        </button>
+
+                        <Link
+                          href="/shop"
+                          className="bg-white rounded-2xl p-4 border border-neutral-200/80 shadow-sm hover:border-neutral-300 flex flex-col items-center gap-2 transition-colors"
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-[#E0E7FF] text-[#4338CA] flex items-center justify-center">
+                            <Search className="w-5 h-5" />
+                          </div>
+                          <span className="text-xs font-semibold text-[#111111] text-center">Explore cakes</span>
+                        </Link>
+
+                        <Link
+                          href="/shop?category=bestseller"
+                          className="bg-white rounded-2xl p-4 border border-neutral-200/80 shadow-sm hover:border-neutral-300 flex flex-col items-center gap-2 transition-colors"
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-[#DBEAFE] text-[#1D4ED8] flex items-center justify-center">
+                            <Gift className="w-5 h-5" />
+                          </div>
+                          <span className="text-xs font-semibold text-[#111111] text-center">Your rewards</span>
+                        </Link>
+                      </div>
+
+                      {/* Pastel Yellow Deal Card */}
+                      <div className="bg-[#FDF497] rounded-3xl overflow-hidden grid grid-cols-12 items-center border border-[#F2E674]">
+                        <div className="col-span-7 p-5 sm:p-6 space-y-2">
+                          <h3 className="text-base sm:text-xl font-bold text-[#111111] leading-tight">
+                            Discover today&apos;s top deals.
+                          </h3>
+                          <p className="text-xs text-neutral-800 leading-relaxed">
+                            Order fresh eggless cakes and earn 50 points on every Lucknow celebration.
+                          </p>
+                          <Link
+                            href="/shop"
+                            className="inline-block text-xs font-bold text-[#111111] underline underline-offset-4 pt-1"
+                          >
+                            Shop now
+                          </Link>
+                        </div>
+                        <div className="col-span-5 relative h-full min-h-[140px]">
+                          <Image
+                            src="/images/hero-cake.jpg"
+                            alt="Anvika Bakers Deals"
+                            fill
+                            className="object-cover"
+                            unoptimized
+                          />
+                        </div>
+                      </div>
+
+                      {/* Missions Cards */}
+                      <div className="space-y-2.5 pt-1">
+                        <h3 className="text-base font-bold text-[#111111]">Missions</h3>
+                        <div className="grid grid-cols-2 gap-3">
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab('calendar')}
+                            className="text-left space-y-2 group"
+                          >
+                            <div className="aspect-square sm:aspect-[4/3] rounded-3xl bg-[#A5F3FC] flex items-center justify-center group-hover:scale-[1.02] transition-transform">
+                              <div className="w-14 h-12 rounded-2xl bg-[#38BDF8] text-[#0C4A6E] flex items-center justify-center shadow-sm">
+                                <Link2 className="w-6 h-6" />
+                              </div>
+                            </div>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-neutral-100 text-[11px] font-bold text-[#111111]">
+                              <Coins className="w-3.5 h-3.5 text-amber-500" />
+                              <span>10 x3</span>
+                            </span>
+                            <p className="text-xs font-semibold text-[#111111]">
+                              Save a celebration reminder
+                            </p>
+                          </button>
+
+                          <Link href="/custom-cakes" className="text-left space-y-2 group">
+                            <div className="aspect-square sm:aspect-[4/3] rounded-3xl bg-[#FEF9C3] flex items-center justify-center group-hover:scale-[1.02] transition-transform">
+                              <div className="w-14 h-14 rounded-full bg-[#FBBF24] text-[#92400E] flex items-center justify-center shadow-sm">
+                                <Star className="w-7 h-7 fill-[#92400E]" />
+                              </div>
+                            </div>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-neutral-100 text-[11px] font-bold text-[#111111]">
+                              <Coins className="w-3.5 h-3.5 text-amber-500" />
+                              <span>10 x5</span>
+                            </span>
+                            <p className="text-xs font-semibold text-[#111111]">
+                              Design a custom cake
+                            </p>
+                          </Link>
+                        </div>
+                      </div>
+
+                      {/* Snoonu-style Quests Carousel & Available Vouchers */}
+                      {(() => {
+                        const totalSpent = (customer.orders || []).reduce(
+                          (sum: number, o: any) => sum + Number(o.totalAmount || 0),
+                          0
+                        );
+                        const activeQuests = [
+                          {
+                            id: 'q1',
+                            badge: '15% off',
+                            brand: 'Anvika Celebration',
+                            title: 'Grab 15% off on Party Cakes!',
+                            desc: 'Spend ₹1,299 on any eggless celebration cake...',
+                            bg: 'bg-[#2E8B47]',
+                            img: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400&q=80',
+                            target: 1299,
+                            current: Math.min(1299, totalSpent),
+                            window: 'Valid this month',
+                          },
+                          {
+                            id: 'q2',
+                            badge: '₹100 off',
+                            brand: 'Lucknow Special',
+                            title: 'Unlock ₹100 off on 1kg+ Cakes!',
+                            desc: 'Complete 2 orders in Gomti Nagar or Indira Nagar...',
+                            bg: 'bg-[#C81E1E]',
+                            img: 'https://images.unsplash.com/photo-1616541823729-00fe0aacd32c?w=400&q=80',
+                            target: 2,
+                            current: Math.min(2, customer.orders?.length || 0),
+                            window: '2 orders target',
+                          },
+                          {
+                            id: 'q3',
+                            badge: 'Free',
+                            brand: 'Custom Studio',
+                            title: 'Free Candles & Banner Add-on!',
+                            desc: 'Design a bespoke tiered or photo cake...',
+                            bg: 'bg-[#1D6B4E]',
+                            img: 'https://images.unsplash.com/photo-1535254973040-607b474cb50d?w=400&q=80',
+                            target: 1,
+                            current: Math.min(1, customer.savedDesigns?.length || 0),
+                            window: '1 custom design',
+                          },
+                        ];
+                        const endedQuests = [
+                          {
+                            id: 'e1',
+                            badge: '10% off',
+                            brand: 'Welcome Bonus',
+                            title: 'First Order Welcome Reward',
+                            desc: 'Unlocked automatically on your first Anvika order.',
+                            bg: 'bg-neutral-700',
+                            img: '/images/hero-cake.jpg',
+                            target: 1,
+                            current: 1,
+                            window: 'Completed',
+                          },
+                        ];
+                        const list = questTab === 'active' ? activeQuests : endedQuests;
+                        const safeIdx = questIndex % list.length;
+                        const currentQuest = list[safeIdx];
+                        const prevQuest = list[(safeIdx - 1 + list.length) % list.length];
+                        const nextQuest = list[(safeIdx + 1) % list.length];
+                        const questPct = Math.min(
+                          100,
+                          Math.round((currentQuest.current / Math.max(1, currentQuest.target)) * 100)
+                        );
+
+                        return (
+                          <div className="bg-white rounded-3xl p-5 border border-neutral-200/80 shadow-sm space-y-5">
+                            <div className="flex items-center justify-between">
+                              <h3 className="text-lg font-bold text-[#111111]">Quests</h3>
+                              <div className="flex items-center gap-2">
+                                {(['active', 'ended'] as const).map((t) => (
+                                  <button
+                                    key={t}
+                                    type="button"
+                                    onClick={() => {
+                                      setQuestTab(t);
+                                      setQuestIndex(0);
+                                    }}
+                                    className={`px-4 py-1.5 rounded-full text-xs font-semibold capitalize transition-colors ${
+                                      questTab === t
+                                        ? 'bg-[#111111] text-white'
+                                        : 'bg-neutral-100 text-[#111111] hover:bg-neutral-200'
+                                    }`}
+                                  >
+                                    {t}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Carousel Stage with Peeking Side Cards */}
+                            <div className="relative flex items-center justify-center overflow-hidden py-3">
+                              {list.length > 1 && (
+                                <div className="hidden sm:flex w-44 h-56 rounded-3xl p-4 text-white opacity-75 scale-90 -rotate-3 -mr-8 shrink-0 items-end ${prevQuest.bg}"
+                                  style={{ backgroundColor: '#C81E1E' }}
+                                >
+                                  <p className="text-xs font-bold truncate">{prevQuest.title}</p>
+                                </div>
+                              )}
+
+                              <div
+                                className={`relative z-10 w-full max-w-[290px] ${currentQuest.bg} text-white rounded-3xl p-5 shadow-xl space-y-3 text-center transition-all`}
+                              >
+                                <div className="relative w-24 h-24 mx-auto">
+                                  <div className="relative w-full h-full rounded-2xl overflow-hidden ring-2 ring-white/40 shadow-md">
+                                    <Image
+                                      src={currentQuest.img}
+                                      alt={currentQuest.title}
+                                      fill
+                                      className="object-cover"
+                                      unoptimized
+                                    />
+                                  </div>
+                                  <span className="absolute -right-3 -bottom-1 bg-[#FDE047] text-[#111111] text-[11px] font-black px-2 py-0.5 rounded-lg shadow -rotate-6">
+                                    {currentQuest.badge}
+                                  </span>
+                                </div>
+
+                                <span className="inline-block bg-black/20 text-white text-[11px] font-semibold px-3 py-0.5 rounded-full">
+                                  {currentQuest.brand}
+                                </span>
+
+                                <h4 className="text-base font-bold leading-snug">
+                                  {currentQuest.title}
+                                </h4>
+                                <p className="text-xs text-white/85 leading-relaxed">
+                                  {currentQuest.desc}
+                                </p>
+
+                                <div className="space-y-1.5 pt-1">
+                                  <div className="h-1.5 w-full rounded-full bg-white/25 overflow-hidden">
+                                    <div
+                                      className="h-full bg-white rounded-full transition-all duration-300"
+                                      style={{ width: `${questPct}%` }}
+                                    />
+                                  </div>
+                                  <div className="flex items-center justify-between text-[11px] text-white/85 font-medium">
+                                    <span>{currentQuest.window}</span>
+                                    <span>
+                                      {currentQuest.current} of {currentQuest.target}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {list.length > 1 && (
+                                <div
+                                  className="hidden sm:flex w-44 h-56 rounded-3xl p-4 text-white opacity-75 scale-90 rotate-3 -ml-8 shrink-0 items-end justify-end"
+                                  style={{ backgroundColor: '#1D6B4E' }}
+                                >
+                                  <p className="text-xs font-bold truncate">{nextQuest.title}</p>
+                                </div>
+                              )}
+
+                              {list.length > 1 && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setQuestIndex((i) => (i - 1 + list.length) % list.length)
+                                    }
+                                    aria-label="Previous quest"
+                                    className="absolute left-1 sm:left-4 z-20 w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center shadow-md"
+                                  >
+                                    <ChevronRight className="w-4 h-4 rotate-180" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setQuestIndex((i) => (i + 1) % list.length)}
+                                    aria-label="Next quest"
+                                    className="absolute right-1 sm:right-4 z-20 w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center shadow-md"
+                                  >
+                                    <ChevronRight className="w-4 h-4" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
+
+                            {/* Available Vouchers */}
+                            <div className="space-y-2.5 pt-2 border-t border-neutral-100">
+                              <h4 className="text-sm font-bold text-[#111111]">Available Vouchers</h4>
+                              <div className="space-y-2">
+                                {[
+                                  { code: 'WELCOME10', label: '10% off first order' },
+                                  { code: 'LUCKNOW100', label: '₹100 off above ₹899' },
+                                ].map((v) => (
+                                  <div
+                                    key={v.code}
+                                    className="flex items-center justify-between p-3 rounded-2xl bg-[#F8F8FA] border border-neutral-200/70"
+                                  >
+                                    <div>
+                                      <p className="text-xs font-bold text-[#111111]">{v.label}</p>
+                                      <p className="text-[11px] font-mono text-neutral-500">{v.code}</p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        navigator.clipboard?.writeText(v.code);
+                                        showToast(`Copied ${v.code}`, 'success');
+                                      }}
+                                      className="px-4 py-1.5 rounded-full bg-neutral-200/80 hover:bg-neutral-300 text-xs font-bold text-[#111111]"
+                                    >
+                                      Copy
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  );
+                })()}
+
                 {/* Active Order Card */}
                 {activeOrder ? (
                   <Tilt3DCard intensity={4.5} elevated className="bg-gradient-to-br from-[#FFF8EF] to-[#E8D9C7]/60 p-6 rounded-3xl border border-[#C6A15B]/60">
@@ -958,6 +1331,371 @@ export default function CustomerAccountPage() {
                     </Tilt3DCard>
                   ))}
                 </div>
+
+                {/* Klarna-style Rewards Club Cards */}
+                {(() => {
+                  const earnedPoints = Math.min(500, (customer.orders?.length || 0) * 50 + 50);
+                  const pct = Math.min(100, Math.round((earnedPoints / 500) * 100));
+                  const dashOffset = 150.8 - (150.8 * pct) / 100;
+                  return (
+                    <div className="space-y-4">
+                      <h2 className="text-lg font-bold text-[#111111]">Rewards club</h2>
+
+                      {/* Points Progress Card */}
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('orders')}
+                        className="w-full bg-white rounded-3xl p-5 border border-neutral-200/80 shadow-sm hover:border-neutral-300 transition-colors flex items-center justify-between gap-4 text-left"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
+                            <svg className="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
+                              <circle cx="28" cy="28" r="24" fill="none" stroke="#EFEFEF" strokeWidth="4" />
+                              <circle
+                                cx="28"
+                                cy="28"
+                                r="24"
+                                fill="none"
+                                stroke="#F59E0B"
+                                strokeWidth="4"
+                                strokeLinecap="round"
+                                strokeDasharray="150.8"
+                                strokeDashoffset={dashOffset}
+                              />
+                            </svg>
+                            <div className="absolute w-9 h-9 rounded-full bg-[#FBBF24] text-[#92400E] flex items-center justify-center shadow-inner">
+                              <Heart className="w-4 h-4 fill-[#92400E]" />
+                            </div>
+                          </div>
+                          <div>
+                            <p className="text-xs font-medium text-neutral-500">Your points</p>
+                            <p className="text-2xl font-bold text-[#111111] tracking-tight">
+                              {earnedPoints}{' '}
+                              <span className="text-lg font-semibold text-neutral-400">/500</span>
+                            </p>
+                          </div>
+                        </div>
+                        <ChevronRight className="w-5 h-5 text-neutral-400 shrink-0" />
+                      </button>
+
+                      {/* 3-Column Quick Action Cards */}
+                      <div className="grid grid-cols-3 gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('orders')}
+                          className="bg-white rounded-2xl p-4 border border-neutral-200/80 shadow-sm hover:border-neutral-300 flex flex-col items-center gap-2 transition-colors"
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-[#CCFBF1] text-[#0F766E] flex items-center justify-center">
+                            <Calendar className="w-5 h-5" />
+                          </div>
+                          <span className="text-xs font-semibold text-[#111111]">History</span>
+                        </button>
+
+                        <Link
+                          href="/shop"
+                          className="bg-white rounded-2xl p-4 border border-neutral-200/80 shadow-sm hover:border-neutral-300 flex flex-col items-center gap-2 transition-colors"
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-[#E0E7FF] text-[#4338CA] flex items-center justify-center">
+                            <Search className="w-5 h-5" />
+                          </div>
+                          <span className="text-xs font-semibold text-[#111111] text-center">Explore cakes</span>
+                        </Link>
+
+                        <Link
+                          href="/shop?category=bestseller"
+                          className="bg-white rounded-2xl p-4 border border-neutral-200/80 shadow-sm hover:border-neutral-300 flex flex-col items-center gap-2 transition-colors"
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-[#DBEAFE] text-[#1D4ED8] flex items-center justify-center">
+                            <Gift className="w-5 h-5" />
+                          </div>
+                          <span className="text-xs font-semibold text-[#111111] text-center">Your rewards</span>
+                        </Link>
+                      </div>
+
+                      {/* Pastel Yellow Deal Card */}
+                      <div className="bg-[#FDF497] rounded-3xl overflow-hidden grid grid-cols-12 items-center border border-[#F2E674]">
+                        <div className="col-span-7 p-5 sm:p-6 space-y-2">
+                          <h3 className="text-base sm:text-xl font-bold text-[#111111] leading-tight">
+                            Discover today&apos;s top deals.
+                          </h3>
+                          <p className="text-xs text-neutral-800 leading-relaxed">
+                            Order fresh eggless cakes and earn 50 points on every Lucknow celebration.
+                          </p>
+                          <Link
+                            href="/shop"
+                            className="inline-block text-xs font-bold text-[#111111] underline underline-offset-4 pt-1"
+                          >
+                            Shop now
+                          </Link>
+                        </div>
+                        <div className="col-span-5 relative h-full min-h-[140px]">
+                          <Image
+                            src="/images/hero-cake.jpg"
+                            alt="Anvika Bakers Deals"
+                            fill
+                            className="object-cover"
+                            unoptimized
+                          />
+                        </div>
+                      </div>
+
+                      {/* Missions Cards */}
+                      <div className="space-y-2.5 pt-1">
+                        <h3 className="text-base font-bold text-[#111111]">Missions</h3>
+                        <div className="grid grid-cols-2 gap-3">
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab('calendar')}
+                            className="text-left space-y-2 group"
+                          >
+                            <div className="aspect-square sm:aspect-[4/3] rounded-3xl bg-[#A5F3FC] flex items-center justify-center group-hover:scale-[1.02] transition-transform">
+                              <div className="w-14 h-12 rounded-2xl bg-[#38BDF8] text-[#0C4A6E] flex items-center justify-center shadow-sm">
+                                <Link2 className="w-6 h-6" />
+                              </div>
+                            </div>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-neutral-100 text-[11px] font-bold text-[#111111]">
+                              <Coins className="w-3.5 h-3.5 text-amber-500" />
+                              <span>10 x3</span>
+                            </span>
+                            <p className="text-xs font-semibold text-[#111111]">
+                              Save a celebration reminder
+                            </p>
+                          </button>
+
+                          <Link href="/custom-cakes" className="text-left space-y-2 group">
+                            <div className="aspect-square sm:aspect-[4/3] rounded-3xl bg-[#FEF9C3] flex items-center justify-center group-hover:scale-[1.02] transition-transform">
+                              <div className="w-14 h-14 rounded-full bg-[#FBBF24] text-[#92400E] flex items-center justify-center shadow-sm">
+                                <Star className="w-7 h-7 fill-[#92400E]" />
+                              </div>
+                            </div>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-neutral-100 text-[11px] font-bold text-[#111111]">
+                              <Coins className="w-3.5 h-3.5 text-amber-500" />
+                              <span>10 x5</span>
+                            </span>
+                            <p className="text-xs font-semibold text-[#111111]">
+                              Design a custom cake
+                            </p>
+                          </Link>
+                        </div>
+                      </div>
+
+                      {/* Snoonu-style Quests Carousel & Available Vouchers */}
+                      {(() => {
+                        const totalSpent = (customer.orders || []).reduce(
+                          (sum: number, o: any) => sum + Number(o.totalAmount || 0),
+                          0
+                        );
+                        const activeQuests = [
+                          {
+                            id: 'q1',
+                            badge: '15% off',
+                            brand: 'Anvika Celebration',
+                            title: 'Grab 15% off on Party Cakes!',
+                            desc: 'Spend ₹1,299 on any eggless celebration cake...',
+                            bg: 'bg-[#2E8B47]',
+                            img: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400&q=80',
+                            target: 1299,
+                            current: Math.min(1299, totalSpent),
+                            window: 'Valid this month',
+                          },
+                          {
+                            id: 'q2',
+                            badge: '₹100 off',
+                            brand: 'Lucknow Special',
+                            title: 'Unlock ₹100 off on 1kg+ Cakes!',
+                            desc: 'Complete 2 orders in Gomti Nagar or Indira Nagar...',
+                            bg: 'bg-[#C81E1E]',
+                            img: 'https://images.unsplash.com/photo-1616541823729-00fe0aacd32c?w=400&q=80',
+                            target: 2,
+                            current: Math.min(2, customer.orders?.length || 0),
+                            window: '2 orders target',
+                          },
+                          {
+                            id: 'q3',
+                            badge: 'Free',
+                            brand: 'Custom Studio',
+                            title: 'Free Candles & Banner Add-on!',
+                            desc: 'Design a bespoke tiered or photo cake...',
+                            bg: 'bg-[#1D6B4E]',
+                            img: 'https://images.unsplash.com/photo-1535254973040-607b474cb50d?w=400&q=80',
+                            target: 1,
+                            current: Math.min(1, customer.savedDesigns?.length || 0),
+                            window: '1 custom design',
+                          },
+                        ];
+                        const endedQuests = [
+                          {
+                            id: 'e1',
+                            badge: '10% off',
+                            brand: 'Welcome Bonus',
+                            title: 'First Order Welcome Reward',
+                            desc: 'Unlocked automatically on your first Anvika order.',
+                            bg: 'bg-neutral-700',
+                            img: '/images/hero-cake.jpg',
+                            target: 1,
+                            current: 1,
+                            window: 'Completed',
+                          },
+                        ];
+                        const list = questTab === 'active' ? activeQuests : endedQuests;
+                        const safeIdx = questIndex % list.length;
+                        const currentQuest = list[safeIdx];
+                        const prevQuest = list[(safeIdx - 1 + list.length) % list.length];
+                        const nextQuest = list[(safeIdx + 1) % list.length];
+                        const questPct = Math.min(
+                          100,
+                          Math.round((currentQuest.current / Math.max(1, currentQuest.target)) * 100)
+                        );
+
+                        return (
+                          <div className="bg-white rounded-3xl p-5 border border-neutral-200/80 shadow-sm space-y-5">
+                            <div className="flex items-center justify-between">
+                              <h3 className="text-lg font-bold text-[#111111]">Quests</h3>
+                              <div className="flex items-center gap-2">
+                                {(['active', 'ended'] as const).map((t) => (
+                                  <button
+                                    key={t}
+                                    type="button"
+                                    onClick={() => {
+                                      setQuestTab(t);
+                                      setQuestIndex(0);
+                                    }}
+                                    className={`px-4 py-1.5 rounded-full text-xs font-semibold capitalize transition-colors ${
+                                      questTab === t
+                                        ? 'bg-[#111111] text-white'
+                                        : 'bg-neutral-100 text-[#111111] hover:bg-neutral-200'
+                                    }`}
+                                  >
+                                    {t}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Carousel Stage with Peeking Side Cards */}
+                            <div className="relative flex items-center justify-center overflow-hidden py-3">
+                              {list.length > 1 && (
+                                <div className="hidden sm:flex w-44 h-56 rounded-3xl p-4 text-white opacity-75 scale-90 -rotate-3 -mr-8 shrink-0 items-end ${prevQuest.bg}"
+                                  style={{ backgroundColor: '#C81E1E' }}
+                                >
+                                  <p className="text-xs font-bold truncate">{prevQuest.title}</p>
+                                </div>
+                              )}
+
+                              <div
+                                className={`relative z-10 w-full max-w-[290px] ${currentQuest.bg} text-white rounded-3xl p-5 shadow-xl space-y-3 text-center transition-all`}
+                              >
+                                <div className="relative w-24 h-24 mx-auto">
+                                  <div className="relative w-full h-full rounded-2xl overflow-hidden ring-2 ring-white/40 shadow-md">
+                                    <Image
+                                      src={currentQuest.img}
+                                      alt={currentQuest.title}
+                                      fill
+                                      className="object-cover"
+                                      unoptimized
+                                    />
+                                  </div>
+                                  <span className="absolute -right-3 -bottom-1 bg-[#FDE047] text-[#111111] text-[11px] font-black px-2 py-0.5 rounded-lg shadow -rotate-6">
+                                    {currentQuest.badge}
+                                  </span>
+                                </div>
+
+                                <span className="inline-block bg-black/20 text-white text-[11px] font-semibold px-3 py-0.5 rounded-full">
+                                  {currentQuest.brand}
+                                </span>
+
+                                <h4 className="text-base font-bold leading-snug">
+                                  {currentQuest.title}
+                                </h4>
+                                <p className="text-xs text-white/85 leading-relaxed">
+                                  {currentQuest.desc}
+                                </p>
+
+                                <div className="space-y-1.5 pt-1">
+                                  <div className="h-1.5 w-full rounded-full bg-white/25 overflow-hidden">
+                                    <div
+                                      className="h-full bg-white rounded-full transition-all duration-300"
+                                      style={{ width: `${questPct}%` }}
+                                    />
+                                  </div>
+                                  <div className="flex items-center justify-between text-[11px] text-white/85 font-medium">
+                                    <span>{currentQuest.window}</span>
+                                    <span>
+                                      {currentQuest.current} of {currentQuest.target}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {list.length > 1 && (
+                                <div
+                                  className="hidden sm:flex w-44 h-56 rounded-3xl p-4 text-white opacity-75 scale-90 rotate-3 -ml-8 shrink-0 items-end justify-end"
+                                  style={{ backgroundColor: '#1D6B4E' }}
+                                >
+                                  <p className="text-xs font-bold truncate">{nextQuest.title}</p>
+                                </div>
+                              )}
+
+                              {list.length > 1 && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setQuestIndex((i) => (i - 1 + list.length) % list.length)
+                                    }
+                                    aria-label="Previous quest"
+                                    className="absolute left-1 sm:left-4 z-20 w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center shadow-md"
+                                  >
+                                    <ChevronRight className="w-4 h-4 rotate-180" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setQuestIndex((i) => (i + 1) % list.length)}
+                                    aria-label="Next quest"
+                                    className="absolute right-1 sm:right-4 z-20 w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center shadow-md"
+                                  >
+                                    <ChevronRight className="w-4 h-4" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
+
+                            {/* Available Vouchers */}
+                            <div className="space-y-2.5 pt-2 border-t border-neutral-100">
+                              <h4 className="text-sm font-bold text-[#111111]">Available Vouchers</h4>
+                              <div className="space-y-2">
+                                {[
+                                  { code: 'WELCOME10', label: '10% off first order' },
+                                  { code: 'LUCKNOW100', label: '₹100 off above ₹899' },
+                                ].map((v) => (
+                                  <div
+                                    key={v.code}
+                                    className="flex items-center justify-between p-3 rounded-2xl bg-[#F8F8FA] border border-neutral-200/70"
+                                  >
+                                    <div>
+                                      <p className="text-xs font-bold text-[#111111]">{v.label}</p>
+                                      <p className="text-[11px] font-mono text-neutral-500">{v.code}</p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        navigator.clipboard?.writeText(v.code);
+                                        showToast(`Copied ${v.code}`, 'success');
+                                      }}
+                                      className="px-4 py-1.5 rounded-full bg-neutral-200/80 hover:bg-neutral-300 text-xs font-bold text-[#111111]"
+                                    >
+                                      Copy
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
@@ -1189,6 +1927,371 @@ export default function CustomerAccountPage() {
                     </Tilt3DCard>
                   ))}
                 </div>
+
+                {/* Klarna-style Rewards Club Cards */}
+                {(() => {
+                  const earnedPoints = Math.min(500, (customer.orders?.length || 0) * 50 + 50);
+                  const pct = Math.min(100, Math.round((earnedPoints / 500) * 100));
+                  const dashOffset = 150.8 - (150.8 * pct) / 100;
+                  return (
+                    <div className="space-y-4">
+                      <h2 className="text-lg font-bold text-[#111111]">Rewards club</h2>
+
+                      {/* Points Progress Card */}
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('orders')}
+                        className="w-full bg-white rounded-3xl p-5 border border-neutral-200/80 shadow-sm hover:border-neutral-300 transition-colors flex items-center justify-between gap-4 text-left"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
+                            <svg className="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
+                              <circle cx="28" cy="28" r="24" fill="none" stroke="#EFEFEF" strokeWidth="4" />
+                              <circle
+                                cx="28"
+                                cy="28"
+                                r="24"
+                                fill="none"
+                                stroke="#F59E0B"
+                                strokeWidth="4"
+                                strokeLinecap="round"
+                                strokeDasharray="150.8"
+                                strokeDashoffset={dashOffset}
+                              />
+                            </svg>
+                            <div className="absolute w-9 h-9 rounded-full bg-[#FBBF24] text-[#92400E] flex items-center justify-center shadow-inner">
+                              <Heart className="w-4 h-4 fill-[#92400E]" />
+                            </div>
+                          </div>
+                          <div>
+                            <p className="text-xs font-medium text-neutral-500">Your points</p>
+                            <p className="text-2xl font-bold text-[#111111] tracking-tight">
+                              {earnedPoints}{' '}
+                              <span className="text-lg font-semibold text-neutral-400">/500</span>
+                            </p>
+                          </div>
+                        </div>
+                        <ChevronRight className="w-5 h-5 text-neutral-400 shrink-0" />
+                      </button>
+
+                      {/* 3-Column Quick Action Cards */}
+                      <div className="grid grid-cols-3 gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('orders')}
+                          className="bg-white rounded-2xl p-4 border border-neutral-200/80 shadow-sm hover:border-neutral-300 flex flex-col items-center gap-2 transition-colors"
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-[#CCFBF1] text-[#0F766E] flex items-center justify-center">
+                            <Calendar className="w-5 h-5" />
+                          </div>
+                          <span className="text-xs font-semibold text-[#111111]">History</span>
+                        </button>
+
+                        <Link
+                          href="/shop"
+                          className="bg-white rounded-2xl p-4 border border-neutral-200/80 shadow-sm hover:border-neutral-300 flex flex-col items-center gap-2 transition-colors"
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-[#E0E7FF] text-[#4338CA] flex items-center justify-center">
+                            <Search className="w-5 h-5" />
+                          </div>
+                          <span className="text-xs font-semibold text-[#111111] text-center">Explore cakes</span>
+                        </Link>
+
+                        <Link
+                          href="/shop?category=bestseller"
+                          className="bg-white rounded-2xl p-4 border border-neutral-200/80 shadow-sm hover:border-neutral-300 flex flex-col items-center gap-2 transition-colors"
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-[#DBEAFE] text-[#1D4ED8] flex items-center justify-center">
+                            <Gift className="w-5 h-5" />
+                          </div>
+                          <span className="text-xs font-semibold text-[#111111] text-center">Your rewards</span>
+                        </Link>
+                      </div>
+
+                      {/* Pastel Yellow Deal Card */}
+                      <div className="bg-[#FDF497] rounded-3xl overflow-hidden grid grid-cols-12 items-center border border-[#F2E674]">
+                        <div className="col-span-7 p-5 sm:p-6 space-y-2">
+                          <h3 className="text-base sm:text-xl font-bold text-[#111111] leading-tight">
+                            Discover today&apos;s top deals.
+                          </h3>
+                          <p className="text-xs text-neutral-800 leading-relaxed">
+                            Order fresh eggless cakes and earn 50 points on every Lucknow celebration.
+                          </p>
+                          <Link
+                            href="/shop"
+                            className="inline-block text-xs font-bold text-[#111111] underline underline-offset-4 pt-1"
+                          >
+                            Shop now
+                          </Link>
+                        </div>
+                        <div className="col-span-5 relative h-full min-h-[140px]">
+                          <Image
+                            src="/images/hero-cake.jpg"
+                            alt="Anvika Bakers Deals"
+                            fill
+                            className="object-cover"
+                            unoptimized
+                          />
+                        </div>
+                      </div>
+
+                      {/* Missions Cards */}
+                      <div className="space-y-2.5 pt-1">
+                        <h3 className="text-base font-bold text-[#111111]">Missions</h3>
+                        <div className="grid grid-cols-2 gap-3">
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab('calendar')}
+                            className="text-left space-y-2 group"
+                          >
+                            <div className="aspect-square sm:aspect-[4/3] rounded-3xl bg-[#A5F3FC] flex items-center justify-center group-hover:scale-[1.02] transition-transform">
+                              <div className="w-14 h-12 rounded-2xl bg-[#38BDF8] text-[#0C4A6E] flex items-center justify-center shadow-sm">
+                                <Link2 className="w-6 h-6" />
+                              </div>
+                            </div>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-neutral-100 text-[11px] font-bold text-[#111111]">
+                              <Coins className="w-3.5 h-3.5 text-amber-500" />
+                              <span>10 x3</span>
+                            </span>
+                            <p className="text-xs font-semibold text-[#111111]">
+                              Save a celebration reminder
+                            </p>
+                          </button>
+
+                          <Link href="/custom-cakes" className="text-left space-y-2 group">
+                            <div className="aspect-square sm:aspect-[4/3] rounded-3xl bg-[#FEF9C3] flex items-center justify-center group-hover:scale-[1.02] transition-transform">
+                              <div className="w-14 h-14 rounded-full bg-[#FBBF24] text-[#92400E] flex items-center justify-center shadow-sm">
+                                <Star className="w-7 h-7 fill-[#92400E]" />
+                              </div>
+                            </div>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-neutral-100 text-[11px] font-bold text-[#111111]">
+                              <Coins className="w-3.5 h-3.5 text-amber-500" />
+                              <span>10 x5</span>
+                            </span>
+                            <p className="text-xs font-semibold text-[#111111]">
+                              Design a custom cake
+                            </p>
+                          </Link>
+                        </div>
+                      </div>
+
+                      {/* Snoonu-style Quests Carousel & Available Vouchers */}
+                      {(() => {
+                        const totalSpent = (customer.orders || []).reduce(
+                          (sum: number, o: any) => sum + Number(o.totalAmount || 0),
+                          0
+                        );
+                        const activeQuests = [
+                          {
+                            id: 'q1',
+                            badge: '15% off',
+                            brand: 'Anvika Celebration',
+                            title: 'Grab 15% off on Party Cakes!',
+                            desc: 'Spend ₹1,299 on any eggless celebration cake...',
+                            bg: 'bg-[#2E8B47]',
+                            img: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400&q=80',
+                            target: 1299,
+                            current: Math.min(1299, totalSpent),
+                            window: 'Valid this month',
+                          },
+                          {
+                            id: 'q2',
+                            badge: '₹100 off',
+                            brand: 'Lucknow Special',
+                            title: 'Unlock ₹100 off on 1kg+ Cakes!',
+                            desc: 'Complete 2 orders in Gomti Nagar or Indira Nagar...',
+                            bg: 'bg-[#C81E1E]',
+                            img: 'https://images.unsplash.com/photo-1616541823729-00fe0aacd32c?w=400&q=80',
+                            target: 2,
+                            current: Math.min(2, customer.orders?.length || 0),
+                            window: '2 orders target',
+                          },
+                          {
+                            id: 'q3',
+                            badge: 'Free',
+                            brand: 'Custom Studio',
+                            title: 'Free Candles & Banner Add-on!',
+                            desc: 'Design a bespoke tiered or photo cake...',
+                            bg: 'bg-[#1D6B4E]',
+                            img: 'https://images.unsplash.com/photo-1535254973040-607b474cb50d?w=400&q=80',
+                            target: 1,
+                            current: Math.min(1, customer.savedDesigns?.length || 0),
+                            window: '1 custom design',
+                          },
+                        ];
+                        const endedQuests = [
+                          {
+                            id: 'e1',
+                            badge: '10% off',
+                            brand: 'Welcome Bonus',
+                            title: 'First Order Welcome Reward',
+                            desc: 'Unlocked automatically on your first Anvika order.',
+                            bg: 'bg-neutral-700',
+                            img: '/images/hero-cake.jpg',
+                            target: 1,
+                            current: 1,
+                            window: 'Completed',
+                          },
+                        ];
+                        const list = questTab === 'active' ? activeQuests : endedQuests;
+                        const safeIdx = questIndex % list.length;
+                        const currentQuest = list[safeIdx];
+                        const prevQuest = list[(safeIdx - 1 + list.length) % list.length];
+                        const nextQuest = list[(safeIdx + 1) % list.length];
+                        const questPct = Math.min(
+                          100,
+                          Math.round((currentQuest.current / Math.max(1, currentQuest.target)) * 100)
+                        );
+
+                        return (
+                          <div className="bg-white rounded-3xl p-5 border border-neutral-200/80 shadow-sm space-y-5">
+                            <div className="flex items-center justify-between">
+                              <h3 className="text-lg font-bold text-[#111111]">Quests</h3>
+                              <div className="flex items-center gap-2">
+                                {(['active', 'ended'] as const).map((t) => (
+                                  <button
+                                    key={t}
+                                    type="button"
+                                    onClick={() => {
+                                      setQuestTab(t);
+                                      setQuestIndex(0);
+                                    }}
+                                    className={`px-4 py-1.5 rounded-full text-xs font-semibold capitalize transition-colors ${
+                                      questTab === t
+                                        ? 'bg-[#111111] text-white'
+                                        : 'bg-neutral-100 text-[#111111] hover:bg-neutral-200'
+                                    }`}
+                                  >
+                                    {t}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Carousel Stage with Peeking Side Cards */}
+                            <div className="relative flex items-center justify-center overflow-hidden py-3">
+                              {list.length > 1 && (
+                                <div className="hidden sm:flex w-44 h-56 rounded-3xl p-4 text-white opacity-75 scale-90 -rotate-3 -mr-8 shrink-0 items-end ${prevQuest.bg}"
+                                  style={{ backgroundColor: '#C81E1E' }}
+                                >
+                                  <p className="text-xs font-bold truncate">{prevQuest.title}</p>
+                                </div>
+                              )}
+
+                              <div
+                                className={`relative z-10 w-full max-w-[290px] ${currentQuest.bg} text-white rounded-3xl p-5 shadow-xl space-y-3 text-center transition-all`}
+                              >
+                                <div className="relative w-24 h-24 mx-auto">
+                                  <div className="relative w-full h-full rounded-2xl overflow-hidden ring-2 ring-white/40 shadow-md">
+                                    <Image
+                                      src={currentQuest.img}
+                                      alt={currentQuest.title}
+                                      fill
+                                      className="object-cover"
+                                      unoptimized
+                                    />
+                                  </div>
+                                  <span className="absolute -right-3 -bottom-1 bg-[#FDE047] text-[#111111] text-[11px] font-black px-2 py-0.5 rounded-lg shadow -rotate-6">
+                                    {currentQuest.badge}
+                                  </span>
+                                </div>
+
+                                <span className="inline-block bg-black/20 text-white text-[11px] font-semibold px-3 py-0.5 rounded-full">
+                                  {currentQuest.brand}
+                                </span>
+
+                                <h4 className="text-base font-bold leading-snug">
+                                  {currentQuest.title}
+                                </h4>
+                                <p className="text-xs text-white/85 leading-relaxed">
+                                  {currentQuest.desc}
+                                </p>
+
+                                <div className="space-y-1.5 pt-1">
+                                  <div className="h-1.5 w-full rounded-full bg-white/25 overflow-hidden">
+                                    <div
+                                      className="h-full bg-white rounded-full transition-all duration-300"
+                                      style={{ width: `${questPct}%` }}
+                                    />
+                                  </div>
+                                  <div className="flex items-center justify-between text-[11px] text-white/85 font-medium">
+                                    <span>{currentQuest.window}</span>
+                                    <span>
+                                      {currentQuest.current} of {currentQuest.target}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {list.length > 1 && (
+                                <div
+                                  className="hidden sm:flex w-44 h-56 rounded-3xl p-4 text-white opacity-75 scale-90 rotate-3 -ml-8 shrink-0 items-end justify-end"
+                                  style={{ backgroundColor: '#1D6B4E' }}
+                                >
+                                  <p className="text-xs font-bold truncate">{nextQuest.title}</p>
+                                </div>
+                              )}
+
+                              {list.length > 1 && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setQuestIndex((i) => (i - 1 + list.length) % list.length)
+                                    }
+                                    aria-label="Previous quest"
+                                    className="absolute left-1 sm:left-4 z-20 w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center shadow-md"
+                                  >
+                                    <ChevronRight className="w-4 h-4 rotate-180" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setQuestIndex((i) => (i + 1) % list.length)}
+                                    aria-label="Next quest"
+                                    className="absolute right-1 sm:right-4 z-20 w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center shadow-md"
+                                  >
+                                    <ChevronRight className="w-4 h-4" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
+
+                            {/* Available Vouchers */}
+                            <div className="space-y-2.5 pt-2 border-t border-neutral-100">
+                              <h4 className="text-sm font-bold text-[#111111]">Available Vouchers</h4>
+                              <div className="space-y-2">
+                                {[
+                                  { code: 'WELCOME10', label: '10% off first order' },
+                                  { code: 'LUCKNOW100', label: '₹100 off above ₹899' },
+                                ].map((v) => (
+                                  <div
+                                    key={v.code}
+                                    className="flex items-center justify-between p-3 rounded-2xl bg-[#F8F8FA] border border-neutral-200/70"
+                                  >
+                                    <div>
+                                      <p className="text-xs font-bold text-[#111111]">{v.label}</p>
+                                      <p className="text-[11px] font-mono text-neutral-500">{v.code}</p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        navigator.clipboard?.writeText(v.code);
+                                        showToast(`Copied ${v.code}`, 'success');
+                                      }}
+                                      className="px-4 py-1.5 rounded-full bg-neutral-200/80 hover:bg-neutral-300 text-xs font-bold text-[#111111]"
+                                    >
+                                      Copy
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
@@ -1348,6 +2451,371 @@ export default function CustomerAccountPage() {
                     </label>
                   ))}
                 </div>
+
+                {/* Klarna-style Rewards Club Cards */}
+                {(() => {
+                  const earnedPoints = Math.min(500, (customer.orders?.length || 0) * 50 + 50);
+                  const pct = Math.min(100, Math.round((earnedPoints / 500) * 100));
+                  const dashOffset = 150.8 - (150.8 * pct) / 100;
+                  return (
+                    <div className="space-y-4">
+                      <h2 className="text-lg font-bold text-[#111111]">Rewards club</h2>
+
+                      {/* Points Progress Card */}
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('orders')}
+                        className="w-full bg-white rounded-3xl p-5 border border-neutral-200/80 shadow-sm hover:border-neutral-300 transition-colors flex items-center justify-between gap-4 text-left"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
+                            <svg className="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
+                              <circle cx="28" cy="28" r="24" fill="none" stroke="#EFEFEF" strokeWidth="4" />
+                              <circle
+                                cx="28"
+                                cy="28"
+                                r="24"
+                                fill="none"
+                                stroke="#F59E0B"
+                                strokeWidth="4"
+                                strokeLinecap="round"
+                                strokeDasharray="150.8"
+                                strokeDashoffset={dashOffset}
+                              />
+                            </svg>
+                            <div className="absolute w-9 h-9 rounded-full bg-[#FBBF24] text-[#92400E] flex items-center justify-center shadow-inner">
+                              <Heart className="w-4 h-4 fill-[#92400E]" />
+                            </div>
+                          </div>
+                          <div>
+                            <p className="text-xs font-medium text-neutral-500">Your points</p>
+                            <p className="text-2xl font-bold text-[#111111] tracking-tight">
+                              {earnedPoints}{' '}
+                              <span className="text-lg font-semibold text-neutral-400">/500</span>
+                            </p>
+                          </div>
+                        </div>
+                        <ChevronRight className="w-5 h-5 text-neutral-400 shrink-0" />
+                      </button>
+
+                      {/* 3-Column Quick Action Cards */}
+                      <div className="grid grid-cols-3 gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('orders')}
+                          className="bg-white rounded-2xl p-4 border border-neutral-200/80 shadow-sm hover:border-neutral-300 flex flex-col items-center gap-2 transition-colors"
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-[#CCFBF1] text-[#0F766E] flex items-center justify-center">
+                            <Calendar className="w-5 h-5" />
+                          </div>
+                          <span className="text-xs font-semibold text-[#111111]">History</span>
+                        </button>
+
+                        <Link
+                          href="/shop"
+                          className="bg-white rounded-2xl p-4 border border-neutral-200/80 shadow-sm hover:border-neutral-300 flex flex-col items-center gap-2 transition-colors"
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-[#E0E7FF] text-[#4338CA] flex items-center justify-center">
+                            <Search className="w-5 h-5" />
+                          </div>
+                          <span className="text-xs font-semibold text-[#111111] text-center">Explore cakes</span>
+                        </Link>
+
+                        <Link
+                          href="/shop?category=bestseller"
+                          className="bg-white rounded-2xl p-4 border border-neutral-200/80 shadow-sm hover:border-neutral-300 flex flex-col items-center gap-2 transition-colors"
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-[#DBEAFE] text-[#1D4ED8] flex items-center justify-center">
+                            <Gift className="w-5 h-5" />
+                          </div>
+                          <span className="text-xs font-semibold text-[#111111] text-center">Your rewards</span>
+                        </Link>
+                      </div>
+
+                      {/* Pastel Yellow Deal Card */}
+                      <div className="bg-[#FDF497] rounded-3xl overflow-hidden grid grid-cols-12 items-center border border-[#F2E674]">
+                        <div className="col-span-7 p-5 sm:p-6 space-y-2">
+                          <h3 className="text-base sm:text-xl font-bold text-[#111111] leading-tight">
+                            Discover today&apos;s top deals.
+                          </h3>
+                          <p className="text-xs text-neutral-800 leading-relaxed">
+                            Order fresh eggless cakes and earn 50 points on every Lucknow celebration.
+                          </p>
+                          <Link
+                            href="/shop"
+                            className="inline-block text-xs font-bold text-[#111111] underline underline-offset-4 pt-1"
+                          >
+                            Shop now
+                          </Link>
+                        </div>
+                        <div className="col-span-5 relative h-full min-h-[140px]">
+                          <Image
+                            src="/images/hero-cake.jpg"
+                            alt="Anvika Bakers Deals"
+                            fill
+                            className="object-cover"
+                            unoptimized
+                          />
+                        </div>
+                      </div>
+
+                      {/* Missions Cards */}
+                      <div className="space-y-2.5 pt-1">
+                        <h3 className="text-base font-bold text-[#111111]">Missions</h3>
+                        <div className="grid grid-cols-2 gap-3">
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab('calendar')}
+                            className="text-left space-y-2 group"
+                          >
+                            <div className="aspect-square sm:aspect-[4/3] rounded-3xl bg-[#A5F3FC] flex items-center justify-center group-hover:scale-[1.02] transition-transform">
+                              <div className="w-14 h-12 rounded-2xl bg-[#38BDF8] text-[#0C4A6E] flex items-center justify-center shadow-sm">
+                                <Link2 className="w-6 h-6" />
+                              </div>
+                            </div>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-neutral-100 text-[11px] font-bold text-[#111111]">
+                              <Coins className="w-3.5 h-3.5 text-amber-500" />
+                              <span>10 x3</span>
+                            </span>
+                            <p className="text-xs font-semibold text-[#111111]">
+                              Save a celebration reminder
+                            </p>
+                          </button>
+
+                          <Link href="/custom-cakes" className="text-left space-y-2 group">
+                            <div className="aspect-square sm:aspect-[4/3] rounded-3xl bg-[#FEF9C3] flex items-center justify-center group-hover:scale-[1.02] transition-transform">
+                              <div className="w-14 h-14 rounded-full bg-[#FBBF24] text-[#92400E] flex items-center justify-center shadow-sm">
+                                <Star className="w-7 h-7 fill-[#92400E]" />
+                              </div>
+                            </div>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-neutral-100 text-[11px] font-bold text-[#111111]">
+                              <Coins className="w-3.5 h-3.5 text-amber-500" />
+                              <span>10 x5</span>
+                            </span>
+                            <p className="text-xs font-semibold text-[#111111]">
+                              Design a custom cake
+                            </p>
+                          </Link>
+                        </div>
+                      </div>
+
+                      {/* Snoonu-style Quests Carousel & Available Vouchers */}
+                      {(() => {
+                        const totalSpent = (customer.orders || []).reduce(
+                          (sum: number, o: any) => sum + Number(o.totalAmount || 0),
+                          0
+                        );
+                        const activeQuests = [
+                          {
+                            id: 'q1',
+                            badge: '15% off',
+                            brand: 'Anvika Celebration',
+                            title: 'Grab 15% off on Party Cakes!',
+                            desc: 'Spend ₹1,299 on any eggless celebration cake...',
+                            bg: 'bg-[#2E8B47]',
+                            img: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400&q=80',
+                            target: 1299,
+                            current: Math.min(1299, totalSpent),
+                            window: 'Valid this month',
+                          },
+                          {
+                            id: 'q2',
+                            badge: '₹100 off',
+                            brand: 'Lucknow Special',
+                            title: 'Unlock ₹100 off on 1kg+ Cakes!',
+                            desc: 'Complete 2 orders in Gomti Nagar or Indira Nagar...',
+                            bg: 'bg-[#C81E1E]',
+                            img: 'https://images.unsplash.com/photo-1616541823729-00fe0aacd32c?w=400&q=80',
+                            target: 2,
+                            current: Math.min(2, customer.orders?.length || 0),
+                            window: '2 orders target',
+                          },
+                          {
+                            id: 'q3',
+                            badge: 'Free',
+                            brand: 'Custom Studio',
+                            title: 'Free Candles & Banner Add-on!',
+                            desc: 'Design a bespoke tiered or photo cake...',
+                            bg: 'bg-[#1D6B4E]',
+                            img: 'https://images.unsplash.com/photo-1535254973040-607b474cb50d?w=400&q=80',
+                            target: 1,
+                            current: Math.min(1, customer.savedDesigns?.length || 0),
+                            window: '1 custom design',
+                          },
+                        ];
+                        const endedQuests = [
+                          {
+                            id: 'e1',
+                            badge: '10% off',
+                            brand: 'Welcome Bonus',
+                            title: 'First Order Welcome Reward',
+                            desc: 'Unlocked automatically on your first Anvika order.',
+                            bg: 'bg-neutral-700',
+                            img: '/images/hero-cake.jpg',
+                            target: 1,
+                            current: 1,
+                            window: 'Completed',
+                          },
+                        ];
+                        const list = questTab === 'active' ? activeQuests : endedQuests;
+                        const safeIdx = questIndex % list.length;
+                        const currentQuest = list[safeIdx];
+                        const prevQuest = list[(safeIdx - 1 + list.length) % list.length];
+                        const nextQuest = list[(safeIdx + 1) % list.length];
+                        const questPct = Math.min(
+                          100,
+                          Math.round((currentQuest.current / Math.max(1, currentQuest.target)) * 100)
+                        );
+
+                        return (
+                          <div className="bg-white rounded-3xl p-5 border border-neutral-200/80 shadow-sm space-y-5">
+                            <div className="flex items-center justify-between">
+                              <h3 className="text-lg font-bold text-[#111111]">Quests</h3>
+                              <div className="flex items-center gap-2">
+                                {(['active', 'ended'] as const).map((t) => (
+                                  <button
+                                    key={t}
+                                    type="button"
+                                    onClick={() => {
+                                      setQuestTab(t);
+                                      setQuestIndex(0);
+                                    }}
+                                    className={`px-4 py-1.5 rounded-full text-xs font-semibold capitalize transition-colors ${
+                                      questTab === t
+                                        ? 'bg-[#111111] text-white'
+                                        : 'bg-neutral-100 text-[#111111] hover:bg-neutral-200'
+                                    }`}
+                                  >
+                                    {t}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Carousel Stage with Peeking Side Cards */}
+                            <div className="relative flex items-center justify-center overflow-hidden py-3">
+                              {list.length > 1 && (
+                                <div className="hidden sm:flex w-44 h-56 rounded-3xl p-4 text-white opacity-75 scale-90 -rotate-3 -mr-8 shrink-0 items-end ${prevQuest.bg}"
+                                  style={{ backgroundColor: '#C81E1E' }}
+                                >
+                                  <p className="text-xs font-bold truncate">{prevQuest.title}</p>
+                                </div>
+                              )}
+
+                              <div
+                                className={`relative z-10 w-full max-w-[290px] ${currentQuest.bg} text-white rounded-3xl p-5 shadow-xl space-y-3 text-center transition-all`}
+                              >
+                                <div className="relative w-24 h-24 mx-auto">
+                                  <div className="relative w-full h-full rounded-2xl overflow-hidden ring-2 ring-white/40 shadow-md">
+                                    <Image
+                                      src={currentQuest.img}
+                                      alt={currentQuest.title}
+                                      fill
+                                      className="object-cover"
+                                      unoptimized
+                                    />
+                                  </div>
+                                  <span className="absolute -right-3 -bottom-1 bg-[#FDE047] text-[#111111] text-[11px] font-black px-2 py-0.5 rounded-lg shadow -rotate-6">
+                                    {currentQuest.badge}
+                                  </span>
+                                </div>
+
+                                <span className="inline-block bg-black/20 text-white text-[11px] font-semibold px-3 py-0.5 rounded-full">
+                                  {currentQuest.brand}
+                                </span>
+
+                                <h4 className="text-base font-bold leading-snug">
+                                  {currentQuest.title}
+                                </h4>
+                                <p className="text-xs text-white/85 leading-relaxed">
+                                  {currentQuest.desc}
+                                </p>
+
+                                <div className="space-y-1.5 pt-1">
+                                  <div className="h-1.5 w-full rounded-full bg-white/25 overflow-hidden">
+                                    <div
+                                      className="h-full bg-white rounded-full transition-all duration-300"
+                                      style={{ width: `${questPct}%` }}
+                                    />
+                                  </div>
+                                  <div className="flex items-center justify-between text-[11px] text-white/85 font-medium">
+                                    <span>{currentQuest.window}</span>
+                                    <span>
+                                      {currentQuest.current} of {currentQuest.target}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {list.length > 1 && (
+                                <div
+                                  className="hidden sm:flex w-44 h-56 rounded-3xl p-4 text-white opacity-75 scale-90 rotate-3 -ml-8 shrink-0 items-end justify-end"
+                                  style={{ backgroundColor: '#1D6B4E' }}
+                                >
+                                  <p className="text-xs font-bold truncate">{nextQuest.title}</p>
+                                </div>
+                              )}
+
+                              {list.length > 1 && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setQuestIndex((i) => (i - 1 + list.length) % list.length)
+                                    }
+                                    aria-label="Previous quest"
+                                    className="absolute left-1 sm:left-4 z-20 w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center shadow-md"
+                                  >
+                                    <ChevronRight className="w-4 h-4 rotate-180" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setQuestIndex((i) => (i + 1) % list.length)}
+                                    aria-label="Next quest"
+                                    className="absolute right-1 sm:right-4 z-20 w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center shadow-md"
+                                  >
+                                    <ChevronRight className="w-4 h-4" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
+
+                            {/* Available Vouchers */}
+                            <div className="space-y-2.5 pt-2 border-t border-neutral-100">
+                              <h4 className="text-sm font-bold text-[#111111]">Available Vouchers</h4>
+                              <div className="space-y-2">
+                                {[
+                                  { code: 'WELCOME10', label: '10% off first order' },
+                                  { code: 'LUCKNOW100', label: '₹100 off above ₹899' },
+                                ].map((v) => (
+                                  <div
+                                    key={v.code}
+                                    className="flex items-center justify-between p-3 rounded-2xl bg-[#F8F8FA] border border-neutral-200/70"
+                                  >
+                                    <div>
+                                      <p className="text-xs font-bold text-[#111111]">{v.label}</p>
+                                      <p className="text-[11px] font-mono text-neutral-500">{v.code}</p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        navigator.clipboard?.writeText(v.code);
+                                        showToast(`Copied ${v.code}`, 'success');
+                                      }}
+                                      className="px-4 py-1.5 rounded-full bg-neutral-200/80 hover:bg-neutral-300 text-xs font-bold text-[#111111]"
+                                    >
+                                      Copy
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  );
+                })()}
 
                 <div className="pt-4 border-t border-[#E8DFD5] flex flex-wrap gap-3">
                   <motion.button

@@ -13,7 +13,7 @@ export async function PUT(
     }
 
     const body = await req.json();
-    const { name, category, description, imageUrl, ingredientsJson, isPhotoCake, isActive, variants } = body;
+    const { name, category, description, imageUrl, galleryJson, ingredientsJson, isPhotoCake, isActive, variants } = body;
 
     // Update main product details
     await prisma.product.update({
@@ -23,6 +23,7 @@ export async function PUT(
         ...(category && { category }),
         ...(description !== undefined && { description }),
         ...(imageUrl && { imageUrl }),
+        ...(galleryJson !== undefined && { galleryJson }),
         ...(isPhotoCake !== undefined && { isPhotoCake: Boolean(isPhotoCake) }),
         ...(isActive !== undefined && { isActive: Boolean(isActive) }),
       },

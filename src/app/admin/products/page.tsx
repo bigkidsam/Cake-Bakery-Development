@@ -41,6 +41,9 @@ export default function AdminProductsPage() {
   const [category, setCategory] = useState('bestseller');
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
+  const [galleryImages, setGalleryImages] = useState<string[]>([]);
+  const [newGalleryUrl, setNewGalleryUrl] = useState('');
+  const [uploadingGallery, setUploadingGallery] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -75,6 +78,8 @@ export default function AdminProductsPage() {
     setCategory('bestseller');
     setDescription('');
     setImageUrl('https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=800&q=80');
+    setGalleryImages([]);
+    setNewGalleryUrl('');
     setUploadError('');
     setSaveError('');
     setIsPhotoCake(false);
@@ -93,6 +98,13 @@ export default function AdminProductsPage() {
     setCategory(prod.category);
     setDescription(prod.description);
     setImageUrl(prod.imageUrl);
+    try {
+      const parsed = prod.galleryJson ? JSON.parse(prod.galleryJson) : [];
+      setGalleryImages(Array.isArray(parsed) ? parsed.filter((u: string) => u && u !== prod.imageUrl) : []);
+    } catch {
+      setGalleryImages([]);
+    }
+    setNewGalleryUrl('');
     setUploadError('');
     setSaveError('');
     setIsPhotoCake(prod.isPhotoCake);
@@ -144,6 +156,44 @@ export default function AdminProductsPage() {
     }
   };
 
+  const handleGalleryFilesUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    setUploadError('');
+    setUploadingGallery(true);
+    try {
+      const uploadedUrls: string[] = [];
+      for (const file of Array.from(files)) {
+        const formData = new FormData();
+        formData.append('file', file);
+        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          setUploadError(data.error || 'Failed to upload one or more gallery images.');
+          break;
+        }
+        if (data.url) uploadedUrls.push(data.url);
+      }
+      if (uploadedUrls.length > 0) {
+        setGalleryImages((prev) => Array.from(new Set([...prev, ...uploadedUrls])));
+      }
+    } catch {
+      setUploadError('Gallery upload failed. Please try again.');
+    } finally {
+      setUploadingGallery(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleAddGalleryUrl = () => {
+    const trimmed = newGalleryUrl.trim();
+    if (!trimmed) return;
+    if (!galleryImages.includes(trimmed) && trimmed !== imageUrl) {
+      setGalleryImages((prev) => [...prev, trimmed]);
+    }
+    setNewGalleryUrl('');
+  };
+
   const handleToggleStock = async (cake: any) => {
     try {
       const newStatus = !cake.isActive;
@@ -170,6 +220,8 @@ export default function AdminProductsPage() {
     try {
       const ingredientsJson =
         selectedIngredients.length > 0 ? JSON.stringify(selectedIngredients) : null;
+      const cleanGallery = galleryImages.filter((u) => u && u !== imageUrl);
+      const galleryJson = cleanGallery.length > 0 ? JSON.stringify(cleanGallery) : null;
 
       if (editingProduct) {
         // Update
@@ -181,6 +233,7 @@ export default function AdminProductsPage() {
             category,
             description,
             imageUrl,
+            galleryJson,
             ingredientsJson,
             isPhotoCake,
             variants,
@@ -203,6 +256,7 @@ export default function AdminProductsPage() {
             category,
             description,
             imageUrl,
+            galleryJson,
             ingredientsJson,
             isPhotoCake,
             variants,
@@ -516,6 +570,68 @@ export default function AdminProductsPage() {
 
                 {uploadError && (
                   <p className="text-[11px] font-medium text-red-600">{uploadError}</p>
+                )}
+              </div>
+
+              {/* Extra Gallery Photos for Slide Carousel */}
+              <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-bold text-slate-700">
+                    Additional Gallery Photos ({galleryImages.length})
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer transition">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{uploadingGallery ? 'Uploading...' : 'Add Multiple Photos'}</span>
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/jpeg,image/jpg,image/png,image/webp"
+                      onChange={handleGalleryFilesUpload}
+                      disabled={uploadingGallery}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={newGalleryUrl}
+                    onChange={(e) => setNewGalleryUrl(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddGalleryUrl();
+                      }
+                    }}
+                    placeholder="Or paste extra photo URL & press Add"
+                    className="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-bakery-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddGalleryUrl}
+                    className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shrink-0"
+                  >
+                    Add
+                  </button>
+                </div>
+
+                {galleryImages.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {galleryImages.map((url, idx) => (
+                      <div key={idx} className="relative w-14 h-14 rounded-xl overflow-hidden border border-slate-200 bg-white group">
+                        <Image src={url} alt={`Gallery ${idx + 1}`} fill className="object-cover" unoptimized />
+                        <button
+                          type="button"
+                          onClick={() => setGalleryImages((prev) => prev.filter((_, i) => i !== idx))}
+                          className="absolute top-0.5 right-0.5 bg-black/70 hover:bg-red-600 text-white rounded-full p-0.5"
+                          aria-label="Remove gallery photo"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
 
