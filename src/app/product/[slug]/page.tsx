@@ -32,6 +32,10 @@ import {
   Utensils,
   Info,
   CheckCircle2,
+  MoreHorizontal,
+  Bookmark,
+  MessageSquare,
+  Copy,
 } from 'lucide-react';
 
 export default function ProductDetailPage({ params }: { params: { slug: string } }) {
@@ -51,6 +55,7 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
   const [selectedFlavor, setSelectedFlavor] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [isCustomizing, setIsCustomizing] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const [rating, setRating] = useState(5);
   const [selectedTags, setSelectedTags] = useState<string[]>(['Reasonable price', 'Quick delivery']);
@@ -478,15 +483,112 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
                 <span>Add Message / Photo</span>
               </button>
 
-              <a
-                href={`https://wa.me/?text=${shareText}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-4 py-4 rounded-2xl border border-[#E8DFD5] bg-white hover:bg-[#F0E9DF] text-[#30251F] flex items-center justify-center"
-                title="Share on WhatsApp"
-              >
-                <Share2 className="w-4 h-4" />
-              </a>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((prev) => !prev)}
+                  aria-label="More cake options"
+                  title="More options"
+                  className="w-full sm:w-auto px-4 py-4 rounded-2xl border border-[#E8DFD5] bg-white hover:bg-[#F0E9DF] text-[#30251F] flex items-center justify-center"
+                >
+                  <MoreHorizontal className="w-4 h-4" />
+                </button>
+
+                {menuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      onClick={() => setMenuOpen(false)}
+                    />
+                    <div
+                      role="menu"
+                      className="absolute right-0 bottom-full mb-2 sm:bottom-auto sm:top-full sm:mt-2 z-40 w-60 bg-white rounded-2xl shadow-2xl border border-neutral-200/80 divide-y divide-neutral-100 overflow-hidden"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={async () => {
+                          setMenuOpen(false);
+                          const res = await fetch('/api/customer/wishlist', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ productId: product.id }),
+                          });
+                          const data = await res.json();
+                          if (!res.ok) showToast(data.error || 'Sign in to save favorites', 'info');
+                          else showToast(data.wishlisted ? 'Saved to wishlist' : 'Removed from wishlist', 'success');
+                        }}
+                        className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-medium text-[#111111] hover:bg-neutral-50 text-left"
+                      >
+                        <Bookmark className="w-4 h-4 text-neutral-700" />
+                        <span>Save to wishlist</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          document.getElementById('reviews-section')?.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                        className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-medium text-[#111111] hover:bg-neutral-50 text-left"
+                      >
+                        <MessageSquare className="w-4 h-4 text-neutral-700" />
+                        <span>Share feedback</span>
+                      </button>
+
+                      <a
+                        href={`https://wa.me/?text=${shareText}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        role="menuitem"
+                        onClick={() => setMenuOpen(false)}
+                        className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-medium text-[#111111] hover:bg-neutral-50"
+                      >
+                        <Share2 className="w-4 h-4 text-neutral-700" />
+                        <span>Share on WhatsApp</span>
+                      </a>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(window.location.href);
+                          setMenuOpen(false);
+                          showToast('Cake link copied!', 'success');
+                        }}
+                        className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-medium text-[#111111] hover:bg-neutral-50 text-left"
+                      >
+                        <Copy className="w-4 h-4 text-neutral-700" />
+                        <span>Copy cake link</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          setIsCustomizing(true);
+                        }}
+                        className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-medium text-[#111111] hover:bg-neutral-50 text-left"
+                      >
+                        <Sparkles className="w-4 h-4 text-neutral-700" />
+                        <span>Customize message</span>
+                      </button>
+
+                      <Link
+                        href="/track"
+                        role="menuitem"
+                        onClick={() => setMenuOpen(false)}
+                        className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-medium text-[#111111] hover:bg-neutral-50"
+                      >
+                        <Clock className="w-4 h-4 text-neutral-700" />
+                        <span>Track an order</span>
+                      </Link>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs text-[#82756D] pt-2 border-t border-[#E8DFD5]">
@@ -629,7 +731,7 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
         </section>
 
         {/* Reviews Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 pt-8 border-t border-[#E8DFD5]">
+        <div id="reviews-section" className="grid grid-cols-1 lg:grid-cols-2 gap-8 pt-8 border-t border-[#E8DFD5]">
           <div className="space-y-4">
             <h2 className="text-xl font-bold font-serif text-[#30251F]">
               Customer Reviews ({reviews.length})

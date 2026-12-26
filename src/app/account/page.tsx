@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import AppShell from '@/components/AppShell';
-import { StatusBadge, EmptyState, ConfirmDialog } from '@/components/ui/Primitives';
+import { StatusBadge, EmptyState, ConfirmDialog, ShopFeedSkeleton } from '@/components/ui/Primitives';
 import {
   Profile3DStage,
   Tilt3DCard,
@@ -48,6 +48,10 @@ import {
   Coins,
   Link2,
   Star,
+  MoreHorizontal,
+  PlusCircle,
+  Globe,
+  X,
 } from 'lucide-react';
 
 type TabKey =
@@ -75,6 +79,7 @@ export default function CustomerAccountPage() {
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [questTab, setQuestTab] = useState<'active' | 'ended'>('active');
   const [questIndex, setQuestIndex] = useState(0);
+  const [wishlistSheetOpen, setWishlistSheetOpen] = useState(false);
 
   // Personal Info Form
   const [editingPersonal, setEditingPersonal] = useState(false);
@@ -398,8 +403,8 @@ export default function CustomerAccountPage() {
   if (loading || !customer) {
     return (
       <AppShell>
-        <div className="max-w-6xl mx-auto p-12 text-center text-xs text-[#82756D]">
-          Loading My Anvika...
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <ShopFeedSkeleton />
         </div>
       </AppShell>
     );
@@ -1794,7 +1799,17 @@ export default function CustomerAccountPage() {
             {/* 5. WISHLIST */}
             {activeTab === 'wishlist' && (
               <div className="space-y-4">
-                <h2 className="text-xl font-bold font-serif text-[#30251F]">My Wishlist</h2>
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xl font-bold font-serif text-[#30251F]">My Wishlist</h2>
+                  <button
+                    type="button"
+                    onClick={() => setWishlistSheetOpen(true)}
+                    aria-label="Wishlist options"
+                    className="w-9 h-9 rounded-full bg-neutral-100 hover:bg-neutral-200 text-[#111111] flex items-center justify-center transition-colors"
+                  >
+                    <MoreHorizontal className="w-5 h-5" />
+                  </button>
+                </div>
                 {customer.wishlist?.length === 0 ? (
                   <EmptyState icon={Heart} title="Your wishlist is empty" description="Save cakes you love while browsing." />
                 ) : (
@@ -1829,6 +1844,122 @@ export default function CustomerAccountPage() {
                         </div>
                       </Tilt3DCard>
                     ))}
+                  </div>
+                )}
+
+                {/* Shop-style Wishlist Action Sheet */}
+                {wishlistSheetOpen && (
+                  <div
+                    className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+                    onClick={() => setWishlistSheetOpen(false)}
+                  >
+                    <div
+                      className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-6 pb-8 shadow-2xl space-y-4"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-bold text-[#111111]">Wishlist options</h3>
+                        <button
+                          type="button"
+                          onClick={() => setWishlistSheetOpen(false)}
+                          aria-label="Close options"
+                          className="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="space-y-1 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const items = customer.wishlist || [];
+                            if (items.length === 0) {
+                              showToast('No saved cakes to add', 'info');
+                              setWishlistSheetOpen(false);
+                              return;
+                            }
+                            items.forEach((w: any) => {
+                              const v = w.product?.variants?.[0];
+                              if (!v) return;
+                              addToCart({
+                                id: `${w.product.id}-${v.id}-${Date.now()}`,
+                                productId: w.product.id,
+                                productName: w.product.name,
+                                imageUrl: w.product.imageUrl,
+                                variantId: v.id,
+                                weightLabel: v.weightLabel,
+                                basePrice: v.price,
+                                cakeMessage: '',
+                                selectedAddons: [],
+                                totalPrice: v.price,
+                                quantity: 1,
+                              });
+                            });
+                            setWishlistSheetOpen(false);
+                            showToast(`Added ${items.length} cake(s) to bag`, 'success');
+                            setIsCartOpen(true);
+                          }}
+                          className="w-full flex items-center gap-3.5 py-3 px-2 rounded-xl text-sm font-medium text-[#111111] hover:bg-neutral-50 transition-colors text-left"
+                        >
+                          <ShoppingBag className="w-5 h-5 text-[#111111]" />
+                          <span>Add all saved cakes to bag</span>
+                        </button>
+
+                        <Link
+                          href="/shop"
+                          onClick={() => setWishlistSheetOpen(false)}
+                          className="w-full flex items-center gap-3.5 py-3 px-2 rounded-xl text-sm font-medium text-[#111111] hover:bg-neutral-50 transition-colors"
+                        >
+                          <PlusCircle className="w-5 h-5 text-[#111111]" />
+                          <span>Add from patisserie menu</span>
+                        </Link>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const names = (customer.wishlist || [])
+                              .map((w: any) => w.product?.name)
+                              .filter(Boolean)
+                              .join(', ');
+                            navigator.clipboard?.writeText(
+                              names
+                                ? `My Anvika Bakers Wishlist: ${names}`
+                                : 'Check out Anvika Bakers cakes!'
+                            );
+                            setWishlistSheetOpen(false);
+                            showToast('Wishlist copied to clipboard!', 'success');
+                          }}
+                          className="w-full flex items-center gap-3.5 py-3 px-2 rounded-xl text-sm font-medium text-[#111111] hover:bg-neutral-50 transition-colors text-left"
+                        >
+                          <Globe className="w-5 h-5 text-[#111111]" />
+                          <span>Share wishlist</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const items = customer.wishlist || [];
+                            for (const w of items) {
+                              await fetch('/api/customer/wishlist', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ productId: w.productId }),
+                              });
+                            }
+                            setWishlistSheetOpen(false);
+                            if (items.length > 0) {
+                              showToast('Wishlist cleared', 'info');
+                              loadAccount();
+                            }
+                          }}
+                          className="w-full flex items-center gap-3.5 py-3 px-2 rounded-xl text-sm font-medium text-[#DC2626] hover:bg-red-50 transition-colors text-left"
+                        >
+                          <Trash2 className="w-5 h-5 text-[#DC2626]" />
+                          <span>Clear wishlist</span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1875,6 +2006,122 @@ export default function CustomerAccountPage() {
                         </div>
                       </Tilt3DCard>
                     ))}
+                  </div>
+                )}
+
+                {/* Shop-style Wishlist Action Sheet */}
+                {wishlistSheetOpen && (
+                  <div
+                    className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+                    onClick={() => setWishlistSheetOpen(false)}
+                  >
+                    <div
+                      className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-6 pb-8 shadow-2xl space-y-4"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-bold text-[#111111]">Wishlist options</h3>
+                        <button
+                          type="button"
+                          onClick={() => setWishlistSheetOpen(false)}
+                          aria-label="Close options"
+                          className="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="space-y-1 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const items = customer.wishlist || [];
+                            if (items.length === 0) {
+                              showToast('No saved cakes to add', 'info');
+                              setWishlistSheetOpen(false);
+                              return;
+                            }
+                            items.forEach((w: any) => {
+                              const v = w.product?.variants?.[0];
+                              if (!v) return;
+                              addToCart({
+                                id: `${w.product.id}-${v.id}-${Date.now()}`,
+                                productId: w.product.id,
+                                productName: w.product.name,
+                                imageUrl: w.product.imageUrl,
+                                variantId: v.id,
+                                weightLabel: v.weightLabel,
+                                basePrice: v.price,
+                                cakeMessage: '',
+                                selectedAddons: [],
+                                totalPrice: v.price,
+                                quantity: 1,
+                              });
+                            });
+                            setWishlistSheetOpen(false);
+                            showToast(`Added ${items.length} cake(s) to bag`, 'success');
+                            setIsCartOpen(true);
+                          }}
+                          className="w-full flex items-center gap-3.5 py-3 px-2 rounded-xl text-sm font-medium text-[#111111] hover:bg-neutral-50 transition-colors text-left"
+                        >
+                          <ShoppingBag className="w-5 h-5 text-[#111111]" />
+                          <span>Add all saved cakes to bag</span>
+                        </button>
+
+                        <Link
+                          href="/shop"
+                          onClick={() => setWishlistSheetOpen(false)}
+                          className="w-full flex items-center gap-3.5 py-3 px-2 rounded-xl text-sm font-medium text-[#111111] hover:bg-neutral-50 transition-colors"
+                        >
+                          <PlusCircle className="w-5 h-5 text-[#111111]" />
+                          <span>Add from patisserie menu</span>
+                        </Link>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const names = (customer.wishlist || [])
+                              .map((w: any) => w.product?.name)
+                              .filter(Boolean)
+                              .join(', ');
+                            navigator.clipboard?.writeText(
+                              names
+                                ? `My Anvika Bakers Wishlist: ${names}`
+                                : 'Check out Anvika Bakers cakes!'
+                            );
+                            setWishlistSheetOpen(false);
+                            showToast('Wishlist copied to clipboard!', 'success');
+                          }}
+                          className="w-full flex items-center gap-3.5 py-3 px-2 rounded-xl text-sm font-medium text-[#111111] hover:bg-neutral-50 transition-colors text-left"
+                        >
+                          <Globe className="w-5 h-5 text-[#111111]" />
+                          <span>Share wishlist</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const items = customer.wishlist || [];
+                            for (const w of items) {
+                              await fetch('/api/customer/wishlist', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ productId: w.productId }),
+                              });
+                            }
+                            setWishlistSheetOpen(false);
+                            if (items.length > 0) {
+                              showToast('Wishlist cleared', 'info');
+                              loadAccount();
+                            }
+                          }}
+                          className="w-full flex items-center gap-3.5 py-3 px-2 rounded-xl text-sm font-medium text-[#DC2626] hover:bg-red-50 transition-colors text-left"
+                        >
+                          <Trash2 className="w-5 h-5 text-[#DC2626]" />
+                          <span>Clear wishlist</span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
@@ -2377,6 +2624,122 @@ export default function CustomerAccountPage() {
                         </div>
                       </Tilt3DCard>
                     ))}
+                  </div>
+                )}
+
+                {/* Shop-style Wishlist Action Sheet */}
+                {wishlistSheetOpen && (
+                  <div
+                    className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+                    onClick={() => setWishlistSheetOpen(false)}
+                  >
+                    <div
+                      className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-6 pb-8 shadow-2xl space-y-4"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-bold text-[#111111]">Wishlist options</h3>
+                        <button
+                          type="button"
+                          onClick={() => setWishlistSheetOpen(false)}
+                          aria-label="Close options"
+                          className="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="space-y-1 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const items = customer.wishlist || [];
+                            if (items.length === 0) {
+                              showToast('No saved cakes to add', 'info');
+                              setWishlistSheetOpen(false);
+                              return;
+                            }
+                            items.forEach((w: any) => {
+                              const v = w.product?.variants?.[0];
+                              if (!v) return;
+                              addToCart({
+                                id: `${w.product.id}-${v.id}-${Date.now()}`,
+                                productId: w.product.id,
+                                productName: w.product.name,
+                                imageUrl: w.product.imageUrl,
+                                variantId: v.id,
+                                weightLabel: v.weightLabel,
+                                basePrice: v.price,
+                                cakeMessage: '',
+                                selectedAddons: [],
+                                totalPrice: v.price,
+                                quantity: 1,
+                              });
+                            });
+                            setWishlistSheetOpen(false);
+                            showToast(`Added ${items.length} cake(s) to bag`, 'success');
+                            setIsCartOpen(true);
+                          }}
+                          className="w-full flex items-center gap-3.5 py-3 px-2 rounded-xl text-sm font-medium text-[#111111] hover:bg-neutral-50 transition-colors text-left"
+                        >
+                          <ShoppingBag className="w-5 h-5 text-[#111111]" />
+                          <span>Add all saved cakes to bag</span>
+                        </button>
+
+                        <Link
+                          href="/shop"
+                          onClick={() => setWishlistSheetOpen(false)}
+                          className="w-full flex items-center gap-3.5 py-3 px-2 rounded-xl text-sm font-medium text-[#111111] hover:bg-neutral-50 transition-colors"
+                        >
+                          <PlusCircle className="w-5 h-5 text-[#111111]" />
+                          <span>Add from patisserie menu</span>
+                        </Link>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const names = (customer.wishlist || [])
+                              .map((w: any) => w.product?.name)
+                              .filter(Boolean)
+                              .join(', ');
+                            navigator.clipboard?.writeText(
+                              names
+                                ? `My Anvika Bakers Wishlist: ${names}`
+                                : 'Check out Anvika Bakers cakes!'
+                            );
+                            setWishlistSheetOpen(false);
+                            showToast('Wishlist copied to clipboard!', 'success');
+                          }}
+                          className="w-full flex items-center gap-3.5 py-3 px-2 rounded-xl text-sm font-medium text-[#111111] hover:bg-neutral-50 transition-colors text-left"
+                        >
+                          <Globe className="w-5 h-5 text-[#111111]" />
+                          <span>Share wishlist</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const items = customer.wishlist || [];
+                            for (const w of items) {
+                              await fetch('/api/customer/wishlist', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ productId: w.productId }),
+                              });
+                            }
+                            setWishlistSheetOpen(false);
+                            if (items.length > 0) {
+                              showToast('Wishlist cleared', 'info');
+                              loadAccount();
+                            }
+                          }}
+                          className="w-full flex items-center gap-3.5 py-3 px-2 rounded-xl text-sm font-medium text-[#DC2626] hover:bg-red-50 transition-colors text-left"
+                        >
+                          <Trash2 className="w-5 h-5 text-[#DC2626]" />
+                          <span>Clear wishlist</span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>

@@ -114,11 +114,14 @@ export default function AICakeConcierge() {
               className="bg-gradient-to-r from-bakery-600 via-bakery-600 to-roseGold-700 text-white pl-4 pr-3.5 py-3 rounded-full shadow-[0_12px_32px_rgba(234,95,31,0.38)] flex items-center gap-2.5 font-bold text-xs sm:text-sm border-2 border-white/90 ring-4 ring-bakery-500/15"
               aria-label="Ask Chef Anvika AI Concierge"
             >
-              <div className="relative">
-                <Cake className="w-5 h-5" />
-                <Sparkles className="w-3 h-3 text-amber-300 absolute -top-1 -right-1 animate-pulse" />
+              <div className="relative w-7 h-7 rounded-full overflow-hidden bg-white ring-2 ring-white/80 shrink-0">
+                <img
+                  src="https://api.dicebear.com/11.x/gaze-3d/svg?seed=anvika"
+                  alt="Anvika AI Concierge"
+                  className="w-full h-full object-cover"
+                />
               </div>
-              <span>Ask Chef Anvika</span>
+              <span>Ask Anvika</span>
               <span className="text-[10px] bg-white text-bakery-950 font-black px-2 py-0.5 rounded-full uppercase tracking-wider shadow-sm">
                 AI
               </span>
@@ -140,13 +143,17 @@ export default function AICakeConcierge() {
             {/* Header */}
             <div className="shrink-0 bg-gradient-to-r from-bakery-950 via-bakery-900 to-roseGold-900 text-white px-4 py-3.5 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-bakery-400 to-bakery-600 text-white flex items-center justify-center font-bold shadow-md ring-2 ring-white/25">
-                  <Cake className="w-5 h-5" />
+                <div className="w-10 h-10 rounded-2xl overflow-hidden bg-white shadow-md ring-2 ring-white/25 shrink-0">
+                  <img
+                    src="https://api.dicebear.com/11.x/gaze-3d/svg?seed=anvika"
+                    alt="Anvika Avatar"
+                    className="w-full h-full object-cover"
+                  />
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
                     <h3 className="text-sm font-bold font-serif text-white tracking-wide">
-                      Chef Anvika
+                      Anvika
                     </h3>
                     <span className="veg-indicator bg-white" title="Certified Pure Veg">
                       <span className="veg-indicator-dot" />

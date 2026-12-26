@@ -8,6 +8,16 @@ import AppShell from '@/components/AppShell';
 import CakeCustomizerModal, { Product, AddonItem } from '@/components/CakeCustomizerModal';
 import BakingChefAnimation from '@/components/ui/BakingChefAnimation';
 import CakeLoader from '@/components/ui/CakeLoader';
+import {
+  ShopBagIcon,
+  StudioStoreIcon,
+  DeliveryTruckIcon,
+  DealsTagIcon,
+  SavedRibbonIcon,
+  GiftBoxIcon,
+  CakeBadgeIcon,
+  SlotCheckIcon,
+} from '@/components/ui/KlarnaIcons';
 import { Skeleton } from '@/components/ui/Primitives';
 import { useToast } from '@/components/ui/Toast';
 import { useCart } from '@/context/CartContext';
@@ -34,6 +44,7 @@ import {
   Package,
   Bell,
   Layers,
+  BadgeCheck,
 } from 'lucide-react';
 
 export default function HomePage() {
@@ -53,6 +64,8 @@ export default function HomePage() {
   const [tourOpen, setTourOpen] = useState(false);
   const [tourStep, setTourStep] = useState(0);
   const [galleryTab, setGalleryTab] = useState<'browse' | 'custom'>('browse');
+  const [tableTab, setTableTab] = useState<'trending' | 'top' | 'photo'>('trending');
+  const [notifyDialogOpen, setNotifyDialogOpen] = useState(false);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterMsg, setNewsletterMsg] = useState('');
 
@@ -155,16 +168,17 @@ export default function HomePage() {
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">
                   {greetingLabel}
                 </h1>
-                <Link
-                  href="/account"
-                  aria-label="Account notifications"
+                <button
+                  type="button"
+                  onClick={() => setNotifyDialogOpen(true)}
+                  aria-label="Notification preferences"
                   className="relative w-10 h-10 rounded-full bg-white/80 hover:bg-white border border-white flex items-center justify-center text-[#111111] shadow-sm transition-colors"
                 >
                   <Bell className="w-5 h-5" />
                   <span className="absolute -top-0.5 -right-0.5 bg-[#111111] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
                     1
                   </span>
-                </Link>
+                </button>
               </div>
 
               {/* Mode Pills: Cakes | Occasions */}
@@ -226,22 +240,26 @@ export default function HomePage() {
                 )}
               </form>
 
-              {/* 5 Quick Action Icon Tiles */}
-              <div className="grid grid-cols-5 gap-2 sm:gap-4 pt-1">
+              {/* 5 Quick Action Icon Tiles (Spotlighted during Coach Marks) */}
+              <div
+                className={`grid grid-cols-5 gap-2 sm:gap-4 pt-1 transition-all ${
+                  tourOpen
+                    ? 'relative z-50 bg-white rounded-3xl p-3 shadow-2xl ring-4 ring-white/40'
+                    : ''
+                }`}
+              >
                 {[
-                  { label: 'Shop', href: '/shop', icon: ShoppingBag, bg: 'bg-[#FAD1E0]', color: 'text-[#8C1D4B]' },
-                  { label: 'Studio', href: '/custom-cakes', icon: Sparkles, bg: 'bg-[#D6F0DF]', color: 'text-[#1E6B3A]' },
-                  { label: 'Delivery', onClick: () => setIsPincodeOpen(true), icon: Truck, bg: 'bg-[#FCE8C8]', color: 'text-[#8F5A12]' },
-                  { label: 'Offers', href: '/shop?category=bestseller', icon: Tag, bg: 'bg-[#D6ECFA]', color: 'text-[#155E8A]' },
-                  { label: 'Saved', href: '/account', icon: Heart, bg: 'bg-[#E9DDFB]', color: 'text-[#5A2D9C]' },
+                  { label: 'Shop', href: '/shop', Icon: ShopBagIcon },
+                  { label: 'Studio', href: '/custom-cakes', Icon: StudioStoreIcon },
+                  { label: 'Delivery', onClick: () => setIsPincodeOpen(true), Icon: DeliveryTruckIcon },
+                  { label: 'Offers', href: '/shop?category=bestseller', Icon: DealsTagIcon },
+                  { label: 'Saved', href: '/account', Icon: SavedRibbonIcon },
                 ].map((item) => {
-                  const Icon = item.icon;
+                  const IconComp = item.Icon;
                   const inner = (
                     <div className="flex flex-col items-center gap-1.5 group">
-                      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/85 backdrop-blur-sm border border-white shadow-sm flex items-center justify-center group-hover:scale-105 transition-transform">
-                        <div className={`w-9 h-9 rounded-xl ${item.bg} ${item.color} flex items-center justify-center`}>
-                          <Icon className="w-4 h-4" />
-                        </div>
+                      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/95 backdrop-blur-sm border border-white shadow-[0_10px_22px_rgba(17,17,17,0.08),inset_0_2px_0_rgba(255,255,255,0.9)] flex items-center justify-center group-hover:-translate-y-1 group-hover:shadow-lg active:translate-y-0 transition-all">
+                        <IconComp className="w-10 h-10 drop-shadow-sm" />
                       </div>
                       <span className="text-[11px] sm:text-xs font-semibold text-[#1E1E1E]">
                         {item.label}
@@ -364,21 +382,19 @@ export default function HomePage() {
           <div className="bg-white rounded-2xl border border-neutral-200/80 shadow-sm overflow-hidden">
             <div className="grid grid-cols-4 divide-x divide-neutral-100 py-4">
               {[
-                { label: 'All Cakes', href: '/shop', icon: Cake, bg: 'bg-[#EDE9FE] text-[#6D28D9]' },
-                { label: 'Birthday', href: '/shop?occasion=Birthday', icon: Gift, bg: 'bg-[#FEF3C7] text-[#B45309]' },
-                { label: 'Slots', href: '/delivery-info', icon: Clock, bg: 'bg-[#DCFCE7] text-[#15803D]' },
-                { label: 'Custom', href: '/custom-cakes', icon: Sparkles, bg: 'bg-[#FFE4E6] text-[#BE123C]' },
+                { label: 'All Cakes', href: '/shop', Icon: CakeBadgeIcon },
+                { label: 'Birthday', href: '/shop?occasion=Birthday', Icon: GiftBoxIcon },
+                { label: 'Slots', href: '/delivery-info', Icon: SlotCheckIcon },
+                { label: 'Custom', href: '/custom-cakes', Icon: StudioStoreIcon },
               ].map((hub) => {
-                const Icon = hub.icon;
+                const IconComp = hub.Icon;
                 return (
                   <Link
                     key={hub.label}
                     href={hub.href}
-                    className="flex flex-col items-center gap-1.5 px-2 hover:bg-neutral-50/80 transition-colors"
+                    className="flex flex-col items-center gap-1.5 px-2 hover:bg-neutral-50/80 transition-colors group"
                   >
-                    <div className={`w-9 h-9 rounded-xl ${hub.bg} flex items-center justify-center`}>
-                      <Icon className="w-4 h-4" />
-                    </div>
+                    <IconComp className="w-8 h-8 group-hover:scale-105 transition-transform" />
                     <span className="text-[11px] sm:text-xs font-semibold text-[#111111] text-center">
                       {hub.label}
                     </span>
@@ -665,6 +681,119 @@ export default function HomePage() {
               </div>
             )}
           </div>
+
+          {/* OpenSea-style Ranked Cake Leaderboard Table */}
+          {products.length > 0 && (
+            <div className="bg-white rounded-3xl border border-neutral-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-5">
+                  {[
+                    { id: 'trending', label: 'Trending' },
+                    { id: 'top', label: 'Top Rated' },
+                    { id: 'photo', label: 'Photo Cakes' },
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setTableTab(t.id as 'trending' | 'top' | 'photo')}
+                      className={`text-base sm:text-lg font-bold transition-colors ${
+                        tableTab === t.id
+                          ? 'text-[#111111]'
+                          : 'text-neutral-400 hover:text-neutral-700'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+                <Link
+                  href="/shop"
+                  className="text-xs font-semibold text-neutral-500 hover:text-[#111111] flex items-center gap-1"
+                >
+                  <span>View all</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-neutral-100 text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">
+                      <th className="pb-2.5 pr-3 w-8">#</th>
+                      <th className="pb-2.5">Cake</th>
+                      <th className="pb-2.5 text-right pr-3">Price</th>
+                      <th className="pb-2.5 w-8 text-right" aria-label="Save" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-100">
+                    {(tableTab === 'top'
+                      ? [...products].sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0))
+                      : tableTab === 'photo'
+                      ? products.filter((p) => p.isPhotoCake)
+                      : [...products].sort((a, b) => (b.isBestseller ? 1 : 0) - (a.isBestseller ? 1 : 0))
+                    )
+                      .slice(0, 5)
+                      .map((cake, idx) => {
+                        const startPrice = Math.min(...cake.variants.map((v) => v.price));
+                        const maxPrice = Math.max(...cake.variants.map((v) => v.price));
+                        return (
+                          <tr key={cake.id} className="hover:bg-neutral-50/70 transition-colors">
+                            <td className="py-3 pr-3 text-xs font-bold text-neutral-700">
+                              {idx + 1}
+                            </td>
+                            <td className="py-3">
+                              <Link
+                                href={`/product/${cake.slug}`}
+                                className="flex items-center gap-3 group"
+                              >
+                                <div className="relative w-11 h-11 rounded-xl overflow-hidden bg-neutral-100 border border-neutral-200/70 shrink-0">
+                                  <Image
+                                    src={cake.imageUrl}
+                                    alt={cake.name}
+                                    fill
+                                    className="object-cover"
+                                    unoptimized
+                                  />
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1">
+                                    <span className="text-xs sm:text-sm font-bold text-[#111111] truncate group-hover:underline">
+                                      {cake.name}
+                                    </span>
+                                    <BadgeCheck className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
+                                  </div>
+                                  <p className="text-[11px] text-neutral-500 truncate">
+                                    {cake.category} • Up to {formatPrice(maxPrice)}
+                                  </p>
+                                </div>
+                              </Link>
+                            </td>
+                            <td className="py-3 text-right pr-3 whitespace-nowrap">
+                              <p className="text-xs sm:text-sm font-bold text-[#111111]">
+                                {formatPrice(startPrice)}
+                              </p>
+                              <p className="text-[11px] font-semibold text-[#16A34A]">
+                                ★ 4.9 Eggless
+                              </p>
+                            </td>
+                            <td className="py-3 text-right">
+                              <button
+                                type="button"
+                                onClick={() => handleWishlist(cake.id)}
+                                aria-label={`Save ${cake.name}`}
+                                className="p-1.5 rounded-full text-neutral-400 hover:text-[#111111] hover:bg-neutral-100 transition-colors"
+                              >
+                                <Star className="w-4 h-4" />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           {/* Pinterest-style Masonry Cake Gallery */}
           {products.length > 0 && (
@@ -982,108 +1111,64 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. MOBILE BOTTOM TAB BAR (Klarna-style, hidden on laptop/tablet) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-neutral-200 px-4 py-2 flex items-center justify-around">
-        <Link href="/" className="flex flex-col items-center gap-0.5 text-[#111111]">
-          <Home className="w-5 h-5" />
-          <span className="text-[10px] font-bold">Home</span>
-        </Link>
-        <Link href="/shop" className="flex flex-col items-center gap-0.5 text-neutral-500 hover:text-[#111111]">
-          <Cake className="w-5 h-5" />
-          <span className="text-[10px] font-medium">Shop</span>
-        </Link>
-        <Link href="/track" className="flex flex-col items-center gap-0.5 text-neutral-500 hover:text-[#111111]">
-          <Package className="w-5 h-5" />
-          <span className="text-[10px] font-medium">Track</span>
-        </Link>
-        <button
-          type="button"
-          onClick={() => setIsCartOpen(true)}
-          className="relative flex flex-col items-center gap-0.5 text-neutral-500 hover:text-[#111111]"
-        >
-          <ShoppingBag className="w-5 h-5" />
-          {bagCount > 0 && (
-            <span className="absolute -top-1 right-0 bg-[#111111] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-              {bagCount}
-            </span>
-          )}
-          <span className="text-[10px] font-medium">Bag</span>
-        </button>
-      </nav>
-
-      {/* Klarna-style 3-Step Popover Modal */}
+      {/* Klarna-style Coach Marks Popover */}
       {tourOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-40 bg-black/55 backdrop-blur-[1px] flex items-center justify-center p-4"
           onClick={() => setTourOpen(false)}
         >
           <div
-            className="w-full max-w-[360px] bg-white rounded-3xl overflow-hidden shadow-2xl border border-neutral-200"
+            className="relative w-full max-w-[360px] bg-white rounded-3xl shadow-2xl border border-neutral-200 mt-16"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Pastel Pink Visual Top */}
-            <div className="relative bg-[#FAD1E0] pt-8 pb-0 px-6 flex justify-center">
+            {/* Upward Pointer Triangle */}
+            <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rotate-45 bg-[#EAEAEA]" />
+
+            {/* Miniature UI Preview Header */}
+            <div className="relative bg-[#EAEAEA] rounded-t-3xl overflow-hidden pt-5 px-5 pb-0">
+              <div className="absolute top-0 right-0 w-24 h-28 bg-[#F9B4CE]" />
               <button
                 type="button"
                 onClick={() => setTourOpen(false)}
-                aria-label="Close guide"
-                className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white hover:bg-neutral-100 text-[#111111] flex items-center justify-center shadow-sm"
+                aria-label="Close coach mark"
+                className="absolute top-3.5 right-3.5 z-10 w-8 h-8 rounded-full bg-white hover:bg-neutral-100 text-[#111111] flex items-center justify-center shadow-sm"
               >
                 <X className="w-4 h-4" />
               </button>
 
-              {/* Mini App Card Preview */}
-              <div className="w-full max-w-[250px] bg-white rounded-t-2xl p-4 shadow-md space-y-3">
-                <div className="h-7 rounded-full bg-neutral-100 px-3 flex items-center gap-2">
-                  <Search className="w-3.5 h-3.5 text-[#111111]" />
-                  <div className="h-2 w-24 rounded-full bg-neutral-300" />
-                </div>
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-[#FAD1E0]/70 flex items-center justify-center text-[#8C1D4B]">
-                        {tourStep === 0 && <Cake className="w-4 h-4" />}
-                        {tourStep === 1 && <Sparkles className="w-4 h-4" />}
-                        {tourStep === 2 && <Truck className="w-4 h-4" />}
-                      </div>
-                      <div className="space-y-1">
-                        <div className="h-2 w-20 rounded-full bg-neutral-300" />
-                        <div className="h-1.5 w-14 rounded-full bg-neutral-200" />
-                      </div>
-                    </div>
-                    <span className="text-xs font-bold text-[#111111]">₹</span>
+              {/* 3 Mini Tile Skeletons */}
+              <div className="relative z-10 grid grid-cols-3 gap-2.5 pb-4 pr-12">
+                {[0, 1, 2].map((box) => (
+                  <div key={box} className="space-y-1.5">
+                    <div className="h-12 rounded-xl bg-white shadow-sm" />
+                    <div className="h-1.5 w-10 mx-auto rounded-full bg-white/90" />
                   </div>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-neutral-100 flex items-center justify-center text-neutral-600">
-                        <Gift className="w-4 h-4" />
-                      </div>
-                      <div className="space-y-1">
-                        <div className="h-2 w-16 rounded-full bg-neutral-300" />
-                        <div className="h-1.5 w-12 rounded-full bg-neutral-200" />
-                      </div>
-                    </div>
-                    <span className="text-xs font-bold text-[#111111]">₹</span>
-                  </div>
-                </div>
+                ))}
+              </div>
+
+              {/* Overlapping Mini Card */}
+              <div className="relative z-10 ml-auto w-3/4 bg-white rounded-t-2xl p-4 shadow-md space-y-2">
+                <div className="h-2 w-8 rounded-full bg-[#FDE047]" />
+                <div className="h-2 w-28 rounded-full bg-[#111111]" />
+                <div className="h-2 w-20 rounded-full bg-[#111111]" />
               </div>
             </div>
 
-            {/* White Content & Dots + Next Button */}
+            {/* Coach Mark Text & Dots + Next Button */}
             <div className="p-6 space-y-5">
               {(() => {
                 const slides = [
                   {
-                    title: 'Pick any eggless cake',
-                    desc: 'Search or browse handcrafted 100% pure veg cakes by flavor, occasion, and weight from 500g to 2kg.',
+                    title: 'Essentials',
+                    desc: 'Jump straight to Shop, Custom Studio, Lucknow PIN check, Offers, or Saved cakes in one tap.',
                   },
                   {
-                    title: 'Customize in seconds',
-                    desc: 'Add your cake message, upload an edible photo print, or design a custom tiered cake in our 9-step studio.',
+                    title: 'Same-day 3-hr slots',
+                    desc: 'Verify your Gomti Nagar, Indira Nagar, or Chinhat PIN and pick a 10–1, 2–5, or 6–9 PM delivery window.',
                   },
                   {
-                    title: 'Delivered in 3-hour slots',
-                    desc: 'Baked fresh per order for your chosen 10–1, 2–5, or 6–9 PM delivery window across Lucknow.',
+                    title: '9-Step Custom Studio',
+                    desc: 'Design tiered, photo-print, or themed 100% eggless cakes with live pricing and theme colors.',
                   },
                 ];
                 const current = slides[tourStep];
@@ -1121,6 +1206,90 @@ export default function HomePage() {
                   className="bg-[#111111] hover:bg-black text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-full transition-colors"
                 >
                   {tourStep < 2 ? 'Next' : 'Got it'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Redbubble-style Illustrated Notification Opt-In Dialog */}
+      {notifyDialogOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+          onClick={() => setNotifyDialogOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="notify-dialog-title"
+            className="w-full max-w-[350px] bg-white rounded-3xl overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Illustrated Sky & Cake Header */}
+            <div className="relative h-44 bg-[#CFE7F5] overflow-hidden flex items-end justify-center">
+              <button
+                type="button"
+                onClick={() => setNotifyDialogOpen(false)}
+                aria-label="Close dialog"
+                className="absolute top-3.5 right-3.5 z-10 text-[#1E293B] hover:bg-white/60 p-1.5 rounded-full transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              <svg viewBox="0 0 320 160" className="w-full h-full" aria-hidden="true">
+                {/* Soft Clouds */}
+                <path d="M0 95 Q40 65 85 90 Q120 55 170 85 Q215 60 265 92 Q295 75 320 95 V160 H0 Z" fill="#FFFFFF" fillOpacity="0.85" />
+                {/* Background Hills / Crowd Silhouettes */}
+                <circle cx="48" cy="145" r="34" fill="#1E293B" />
+                <circle cx="115" cy="142" r="28" fill="#64748B" />
+                <circle cx="215" cy="140" r="32" fill="#1E293B" />
+                <circle cx="282" cy="145" r="30" fill="#64748B" />
+                {/* Raised Hand Holding Phone with Cake Alert */}
+                <rect x="148" y="88" width="16" height="58" rx="6" fill="#FBBF24" />
+                <rect x="136" y="34" width="46" height="68" rx="8" fill="#334155" transform="rotate(6 159 68)" />
+                <rect x="141" y="42" width="36" height="50" rx="4" fill="#F8FAFC" transform="rotate(6 159 68)" />
+                <circle cx="159" cy="66" r="13" fill="#EC6874" />
+                <path d="M153 68 H165 V72 H153 Z M155 62 H163 V67 H155 Z" fill="#FFFFFF" />
+                <path d="M126 30 L131 36 M122 40 L129 41 M136 22 L138 29" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round" />
+              </svg>
+            </div>
+
+            {/* Content & Coral CTA */}
+            <div className="p-6 text-center space-y-4">
+              <div className="space-y-2">
+                <h3 id="notify-dialog-title" className="text-xl font-bold text-[#1E293B]">
+                  Not to be pushy, but...
+                </h3>
+                <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed">
+                  Switch on celebration alerts for instant access to Lucknow delivery updates, fresh cake drops, and exclusive offers.
+                </p>
+              </div>
+
+              <div className="space-y-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+                        await Notification.requestPermission();
+                      }
+                      localStorage.setItem('anvika_alerts_opt_in', '1');
+                    } catch {}
+                    setNotifyDialogOpen(false);
+                    showToast('Celebration alerts enabled!', 'success');
+                  }}
+                  className="w-full bg-[#EC6874] hover:bg-[#DF5663] text-white py-3.5 rounded-full text-sm font-bold shadow-sm transition-colors"
+                >
+                  Sign me up
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setNotifyDialogOpen(false)}
+                  className="w-full py-2 text-sm font-semibold text-[#EC6874] hover:text-[#C84452] transition-colors"
+                >
+                  Maybe Later
                 </button>
               </div>
             </div>

@@ -16,6 +16,7 @@ import {
   Lock,
   Check,
   Trophy,
+  HelpCircle,
 } from 'lucide-react';
 import { formatPrice } from '@/lib/utils';
 import { CartItem } from './CakeCustomizerModal';
@@ -60,6 +61,7 @@ export default function CheckoutModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [paytmNotice, setPaytmNotice] = useState('');
+  const [activeTooltip, setActiveTooltip] = useState<'delivery' | 'tax' | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -571,24 +573,76 @@ export default function CheckoutModal({
             </div>
           </div>
 
-          {/* Order Summary Breakdown */}
-          <div className="p-3.5 bg-cream rounded-2xl border border-bakery-200 space-y-1.5 text-xs">
-            <div className="flex justify-between">
+          {/* Order Summary Breakdown with Shop-style Tooltips */}
+          <div className="p-4 bg-[#F7F7F9] rounded-2xl border border-neutral-200/80 space-y-2 text-xs">
+            <div className="flex justify-between text-neutral-700">
               <span>Items Subtotal</span>
-              <span className="font-semibold">{formatPrice(subtotal)}</span>
+              <span className="font-semibold text-[#111111]">{formatPrice(subtotal)}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Delivery Charge ({locality})</span>
-              <span className="font-semibold">{deliveryCharge === 0 ? 'FREE' : formatPrice(deliveryCharge)}</span>
+
+            <div className="flex justify-between items-center text-neutral-700">
+              <div className="relative inline-flex items-center gap-1.5">
+                <span>Delivery ({locality})</span>
+                <button
+                  type="button"
+                  onClick={() => setActiveTooltip((t) => (t === 'delivery' ? null : 'delivery'))}
+                  onMouseEnter={() => setActiveTooltip('delivery')}
+                  onMouseLeave={() => setActiveTooltip(null)}
+                  aria-label="Delivery fee details"
+                  className="text-neutral-500 hover:text-[#111111]"
+                >
+                  <HelpCircle className="w-3.5 h-3.5" />
+                </button>
+                {activeTooltip === 'delivery' && (
+                  <div
+                    role="tooltip"
+                    className="absolute bottom-full left-0 mb-2 z-30 w-56 bg-[#1F1F24] text-white text-[11px] leading-relaxed rounded-2xl p-3 shadow-2xl"
+                  >
+                    Free delivery in Gomti Nagar; ₹30–₹50 for Indira Nagar &amp; Chinhat 3-hr slots.
+                    <div className="absolute -bottom-1 left-4 w-2.5 h-2.5 rotate-45 bg-[#1F1F24]" />
+                  </div>
+                )}
+              </div>
+              <span className="font-semibold text-[#111111]">
+                {deliveryCharge === 0 ? 'FREE' : formatPrice(deliveryCharge)}
+              </span>
             </div>
+
+            <div className="flex justify-between items-center text-neutral-700">
+              <div className="relative inline-flex items-center gap-1.5">
+                <span>Estimated taxes</span>
+                <button
+                  type="button"
+                  onClick={() => setActiveTooltip((t) => (t === 'tax' ? null : 'tax'))}
+                  onMouseEnter={() => setActiveTooltip('tax')}
+                  onMouseLeave={() => setActiveTooltip(null)}
+                  aria-label="Tax details"
+                  className="text-neutral-500 hover:text-[#111111]"
+                >
+                  <HelpCircle className="w-3.5 h-3.5" />
+                </button>
+                {activeTooltip === 'tax' && (
+                  <div
+                    role="tooltip"
+                    className="absolute bottom-full left-0 mb-2 z-30 w-56 bg-[#1F1F24] text-white text-[11px] leading-relaxed rounded-2xl p-3 shadow-2xl"
+                  >
+                    The final total includes all ingredients &amp; packaging—0% extra GST charged.
+                    <div className="absolute -bottom-1 left-4 w-2.5 h-2.5 rotate-45 bg-[#1F1F24]" />
+                  </div>
+                )}
+              </div>
+              <span className="font-semibold text-[#111111]">₹0 (No GST)</span>
+            </div>
+
             {discountAmount > 0 && (
-              <div className="flex justify-between text-emerald-700 font-bold">
+              <div className="flex justify-between text-[#15803D] font-bold">
                 <span>Coupon Discount ({appliedCoupon?.code})</span>
                 <span>-{formatPrice(discountAmount)}</span>
               </div>
             )}
-            <div className="flex justify-between pt-1.5 border-t border-bakery-200 text-sm font-black text-charcoal">
-              <span>Total Payable (No GST)</span>
+
+            <div className="flex justify-between pt-2 border-t border-neutral-200 text-sm font-black text-[#111111]">
+              <span>Total</span>
               <span>{formatPrice(totalAmount)}</span>
             </div>
           </div>

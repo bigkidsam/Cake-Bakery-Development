@@ -210,3 +210,36 @@ export function Pagination({
     </div>
   );
 }
+
+/** Shop-style structured content skeleton matching mobile and desktop layouts. */
+export function ShopFeedSkeleton() {
+  return (
+    <div className="space-y-6 animate-pulse">
+      <div className="h-4 w-36 rounded-md bg-neutral-200/80" />
+
+      <div className="space-y-3.5">
+        {[1, 2].map((row) => (
+          <div key={row} className="flex items-center gap-3.5">
+            <div className="w-14 h-14 rounded-2xl bg-neutral-200/80 shrink-0" />
+            <div className="space-y-2 flex-1">
+              <div className="h-3.5 w-48 max-w-full rounded-md bg-neutral-200/80" />
+              <div className="h-3 w-32 rounded-md bg-neutral-200/60" />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="h-11 w-full rounded-full bg-neutral-200/80" />
+
+      <div className="h-4 w-36 rounded-md bg-neutral-200/80 pt-2" />
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+        {[1, 2, 3].map((card) => (
+          <div key={card} className="aspect-[3/4] rounded-2xl bg-neutral-200/80" />
+        ))}
+      </div>
+
+      <div className="h-11 w-full rounded-full bg-neutral-200/80" />
+    </div>
+  );
+}

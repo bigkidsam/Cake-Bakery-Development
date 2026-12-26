@@ -6,13 +6,14 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import AppShell from '@/components/AppShell';
 import CakeCustomizerModal, { Product, AddonItem } from '@/components/CakeCustomizerModal';
-import { Skeleton, EmptyState } from '@/components/ui/Primitives';
+import { Skeleton, EmptyState, ShopFeedSkeleton } from '@/components/ui/Primitives';
 import { useToast } from '@/components/ui/Toast';
 import { useCart } from '@/context/CartContext';
 import { formatPrice } from '@/lib/utils';
 import { Search, Heart, SlidersHorizontal, Star, X, Plus, Cake, Check, ChevronDown, Truck, Store, Zap } from 'lucide-react';
 import PriceRangeSlider from '@/components/ui/PriceRangeSlider';
 import CakeLoader from '@/components/ui/CakeLoader';
+import { CakeColorPicker } from '@/components/ui/CakeColorPicker';
 
 const CAKE_COLORS = [
   { id: 'pink', label: 'Pink', hex: '#DF9FA8', keywords: ['pink', 'blush', 'rose', 'strawberry', 'unicorn', 'butterfly'] },
@@ -45,6 +46,7 @@ function ShopContent() {
   const [egglessOnly, setEgglessOnly] = useState(true);
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [colorOpen, setColorOpen] = useState(true);
+  const [drawerSection, setDrawerSection] = useState<'sort' | 'color' | 'price' | 'details' | null>('sort');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'popular' | 'price-asc' | 'price-desc' | 'alpha'>('popular');
   const [sortSheetOpen, setSortSheetOpen] = useState(false);
@@ -545,8 +547,9 @@ function ShopContent() {
 
         <div className="lg:col-span-9">
           {loading ? (
-            <div className="bg-white rounded-3xl border border-[#E8DFD5]">
-              <CakeLoader label="Preparing our patisserie menu..." />
+            <div className="bg-white rounded-3xl border border-[#E8DFD5] p-6 space-y-6">
+              <CakeLoader label="Preparing our patisserie menu..." compact />
+              <ShopFeedSkeleton />
             </div>
           ) : filtered.length === 0 ? (
             <EmptyState
@@ -703,47 +706,145 @@ function ShopContent() {
         </div>
       )}
 
-      {/* Mobbin-style Filter Modal / Sheet */}
+      {/* IKEA-style Right Slide-Over Filter & Sort Drawer */}
       {mobileFilterOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex justify-end"
           onClick={() => setMobileFilterOpen(false)}
         >
-          <div
-            className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl max-h-[88vh] overflow-y-auto space-y-5"
+          <aside
+            className="w-[340px] sm:w-[400px] max-w-[90vw] bg-white h-full shadow-2xl flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-lg text-[#111111]">Filter</h3>
-              <button
-                type="button"
-                onClick={() => setMobileFilterOpen(false)}
-                aria-label="Close filter"
-                className="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center"
-              >
-                <X className="w-4 h-4" />
-              </button>
+            {/* Scrollable Body */}
+            <div className="flex-1 overflow-y-auto divide-y divide-neutral-200 px-6">
+              {/* Top Sort Section */}
+              <div className="py-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-[#111111]">Sort</h3>
+                  <button
+                    type="button"
+                    onClick={() => setMobileFilterOpen(false)}
+                    aria-label="Close drawer"
+                    className="p-1 text-[#111111] hover:bg-neutral-100 rounded-full"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="space-y-1">
+                  {[
+                    { id: 'popular', label: 'Relevance' },
+                    { id: 'price-asc', label: 'Price: Low To High' },
+                    { id: 'price-desc', label: 'Price: High To Low' },
+                    { id: 'alpha', label: 'Name: Ascending' },
+                  ].map((opt) => {
+                    const selected = sortBy === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setSortBy(opt.id as any)}
+                        className="w-full py-2.5 flex items-center justify-between text-left"
+                      >
+                        <span className={`text-sm ${selected ? 'font-semibold text-[#111111]' : 'text-neutral-800'}`}>
+                          {opt.label}
+                        </span>
+                        <span
+                          className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ${
+                            selected ? 'bg-[#111111]' : 'border border-neutral-400 bg-white'
+                          }`}
+                        >
+                          {selected && <span className="w-2 h-2 rounded-full bg-white" />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Collapsible Color Section */}
+              <div className="py-4">
+                <button
+                  type="button"
+                  onClick={() => setDrawerSection(drawerSection === 'color' ? null : 'color')}
+                  className="w-full flex items-center justify-between py-1 text-left"
+                >
+                  <span className="text-sm font-bold text-[#111111]">
+                    Color {selectedColors.length > 0 ? `(${selectedColors.length})` : ''}
+                  </span>
+                  <Plus className={`w-4 h-4 text-[#111111] transition-transform ${drawerSection === 'color' ? 'rotate-45' : ''}`} />
+                </button>
+                {drawerSection === 'color' && (
+                  <div className="pt-4">
+                    <CakeColorPicker selectedIds={selectedColors} onToggle={toggleColor} />
+                  </div>
+                )}
+              </div>
+
+              {/* Collapsible Price Section */}
+              <div className="py-4">
+                <button
+                  type="button"
+                  onClick={() => setDrawerSection(drawerSection === 'price' ? null : 'price')}
+                  className="w-full flex items-center justify-between py-1 text-left"
+                >
+                  <span className="text-sm font-bold text-[#111111]">Price</span>
+                  <Plus className={`w-4 h-4 text-[#111111] transition-transform ${drawerSection === 'price' ? 'rotate-45' : ''}`} />
+                </button>
+                {drawerSection === 'price' && (
+                  <div className="pt-4">
+                    <PriceRangeSlider
+                      minLimit={300}
+                      maxLimit={5000}
+                      step={100}
+                      minValue={minPrice}
+                      maxValue={maxPrice}
+                      onChange={(nextMin, nextMax) => {
+                        setMinPrice(nextMin);
+                        setMaxPrice(nextMax);
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Collapsible Category, Occasion & Options Section */}
+              <div className="py-4">
+                <button
+                  type="button"
+                  onClick={() => setDrawerSection(drawerSection === 'details' ? null : 'details')}
+                  className="w-full flex items-center justify-between py-1 text-left"
+                >
+                  <span className="text-sm font-bold text-[#111111]">Category &amp; Options</span>
+                  <Plus className={`w-4 h-4 text-[#111111] transition-transform ${drawerSection === 'details' ? 'rotate-45' : ''}`} />
+                </button>
+                {drawerSection === 'details' && (
+                  <div className="pt-4">
+                    <FilterControls />
+                  </div>
+                )}
+              </div>
             </div>
 
-            <FilterControls />
-
-            <div className="flex gap-3 pt-2">
+            {/* Sticky Bottom Bar */}
+            <div className="p-5 border-t border-neutral-200 bg-white flex items-center gap-3">
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="flex-1 py-3 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 text-xs sm:text-sm font-semibold text-[#111111]"
+                className="flex-1 py-3 rounded-full border border-neutral-300 bg-white hover:bg-neutral-50 text-xs sm:text-sm font-bold text-[#111111]"
               >
                 Clear all
               </button>
               <button
                 type="button"
                 onClick={() => setMobileFilterOpen(false)}
-                className="flex-1 py-3 rounded-full bg-[#111111] hover:bg-black text-white text-xs sm:text-sm font-semibold"
+                className="flex-1 py-3 rounded-full bg-[#111111] hover:bg-black text-white text-xs sm:text-sm font-bold"
               >
-                Done ({filtered.length})
+                View {filtered.length}
               </button>
             </div>
-          </div>
+          </aside>
         </div>
       )}
 

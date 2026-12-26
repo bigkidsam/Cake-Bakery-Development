@@ -16,6 +16,16 @@ import {
   Home,
   Sparkles,
   Grid,
+  LayoutGrid,
+  Receipt,
+  Store,
+  Lock,
+  ShieldCheck,
+  HelpCircle,
+  FileText,
+  Tag,
+  Camera,
+  Truck,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 
@@ -59,8 +69,18 @@ export default function Header() {
             scrolled ? 'h-16' : 'h-20'
           }`}
         >
-          {/* Brand Logo */}
-          <Link href="/" className="flex items-center gap-3 group shrink-0">
+          {/* Left Menu Trigger + Brand Logo */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open side navigation"
+              className="p-2 rounded-xl text-[#30251F] hover:bg-[#F0E9DF] transition-colors"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+
+            <Link href="/" className="flex items-center gap-3 group shrink-0">
             <div
               className={`relative rounded-full overflow-hidden border border-[#C5A477]/60 bg-[#FAF7F2] shadow-sm group-hover:scale-105 transition-all duration-300 shrink-0 ${
                 scrolled ? 'w-10 h-10' : 'w-12 h-12'
@@ -91,6 +111,7 @@ export default function Header() {
               )}
             </div>
           </Link>
+          </div>
 
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center gap-6 text-[13px] font-medium text-[#30251F]">
@@ -208,51 +229,203 @@ export default function Header() {
             </button>
           </div>
         </div>
-
-        {/* Mobile Drawer Menu */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden bg-[#FAF7F2] border-t border-[#E8DFD5] px-4 py-4 space-y-2 text-sm font-medium text-[#30251F]">
-            <Link href="/shop" onClick={() => setMobileMenuOpen(false)} className="block py-2 border-b border-[#E8DFD5]/60">
-              Shop All Cakes
-            </Link>
-            <Link href="/custom-cakes" onClick={() => setMobileMenuOpen(false)} className="block py-2 border-b border-[#E8DFD5]/60">
-              Custom Cake Studio
-            </Link>
-            <Link href="/track" onClick={() => setMobileMenuOpen(false)} className="block py-2 border-b border-[#E8DFD5]/60">
-              Track Order
-            </Link>
-            <Link href="/about" onClick={() => setMobileMenuOpen(false)} className="block py-2 border-b border-[#E8DFD5]/60">
-              About Anvika Bakers
-            </Link>
-            <Link href="/contact" onClick={() => setMobileMenuOpen(false)} className="block py-2">
-              Contact Us
-            </Link>
-          </div>
-        )}
       </header>
 
-      {/* Mobile Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FAF7F2]/95 backdrop-blur-md border-t border-[#E8DFD5] px-2 py-1.5 flex items-center justify-around text-[10px] font-medium text-[#82756D]">
-        <Link href="/" className={`flex flex-col items-center gap-0.5 px-3 py-1 ${pathname === '/' ? 'text-[#493329] font-bold' : ''}`}>
-          <Home className="w-4 h-4" />
-          <span>Home</span>
-        </Link>
-        <Link href="/shop" className={`flex flex-col items-center gap-0.5 px-3 py-1 ${pathname === '/shop' ? 'text-[#493329] font-bold' : ''}`}>
-          <Grid className="w-4 h-4" />
-          <span>Shop</span>
-        </Link>
-        <Link href="/custom-cakes" className={`flex flex-col items-center gap-0.5 px-3 py-1 ${pathname === '/custom-cakes' ? 'text-[#493329] font-bold' : ''}`}>
-          <Sparkles className="w-4 h-4" />
-          <span>Studio</span>
-        </Link>
-        <Link href="/account?tab=wishlist" className="flex flex-col items-center gap-0.5 px-3 py-1">
-          <Heart className="w-4 h-4" />
-          <span>Wishlist</span>
-        </Link>
-        <Link href={customer ? '/account' : '/login'} className={`flex flex-col items-center gap-0.5 px-3 py-1 ${pathname === '/account' ? 'text-[#493329] font-bold' : ''}`}>
-          <User className="w-4 h-4" />
-          <span>Account</span>
-        </Link>
+      {/* Walmart-style Left Slide-Over Side Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <aside
+            className="w-[310px] sm:w-[340px] max-w-[85vw] bg-white h-full shadow-2xl overflow-y-auto flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Top Greeting */}
+            <div className="px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src={`https://api.dicebear.com/11.x/gaze-3d/svg?seed=${encodeURIComponent(
+                    customer ? customer.fullName : 'anvika'
+                  )}`}
+                  alt={customer ? customer.fullName : 'Anvika Avatar'}
+                  className="w-8 h-8 rounded-full bg-neutral-100 border border-neutral-200 object-cover shrink-0"
+                />
+                <span className="text-lg font-bold text-[#111111]">
+                  Hi {customer ? customer.fullName.split(' ')[0] : 'Anvika'}!
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close side navigation"
+                className="p-1.5 rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-[#111111]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Highlighted Mode Cards */}
+            <div className="border-b border-neutral-200">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setIsPincodeOpen(true);
+                }}
+                className="w-full px-5 py-3.5 text-left hover:bg-neutral-50 transition-colors"
+              >
+                <p className="text-sm font-bold text-[#111111]">Pickup &amp; delivery</p>
+                <p className="text-xs text-neutral-500 mt-0.5">
+                  Same-day 3-hr Lucknow slots
+                </p>
+              </button>
+
+              <Link
+                href="/shop"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block px-5 py-3.5 bg-[#EAF2FE] border-l-4 border-[#1D4ED8] text-left"
+              >
+                <p className="text-sm font-bold text-[#111111]">Anvika Bakers</p>
+                <p className="text-xs text-neutral-700 mt-0.5">
+                  Shop 100% eggless cakes &amp; custom studio
+                </p>
+              </Link>
+            </div>
+
+            {/* Group 1: Storefront */}
+            <div className="px-5 py-4 border-b border-neutral-100 space-y-1">
+              <p className="text-xs font-bold text-[#111111] pb-1.5">Anvika Bakers</p>
+              {[
+                { href: '/shop', label: 'Shop by category', icon: LayoutGrid },
+                { href: '/custom-cakes', label: 'Custom Cake Studio', icon: Sparkles },
+                { href: '/shop?category=bestseller', label: 'Bestsellers & Deals', icon: Tag },
+                { href: '/shop?category=photo-cake', label: 'Edible Photo Cakes', icon: Camera },
+                { href: '/delivery-info', label: 'Delivery Slots & Info', icon: Truck },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-3 py-2 px-2 -mx-2 rounded-xl text-sm text-[#111111] hover:bg-neutral-50 transition-colors"
+                  >
+                    <span className="w-8 h-8 rounded-lg bg-neutral-100 flex items-center justify-center shrink-0">
+                      <Icon className="w-4 h-4 text-[#111111] stroke-[2]" />
+                    </span>
+                    <span className="font-medium">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+
+            {/* Group 2: Account & Location */}
+            <div className="px-5 py-4 border-b border-neutral-100 space-y-1">
+              <p className="text-xs font-bold text-[#111111] pb-1.5">Account</p>
+              <Link
+                href={customer ? '/account' : '/login'}
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-3.5 py-2.5 px-2 -mx-2 rounded-xl text-sm text-[#111111] hover:bg-neutral-50 transition-colors"
+              >
+                <User className="w-4 h-4 text-neutral-700 shrink-0" />
+                <span>{customer ? 'Account & Rewards' : 'Sign in / Account'}</span>
+              </Link>
+              <Link
+                href="/track"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-3.5 py-2.5 px-2 -mx-2 rounded-xl text-sm text-[#111111] hover:bg-neutral-50 transition-colors"
+              >
+                <Receipt className="w-4 h-4 text-neutral-700 shrink-0" />
+                <span>Track order history</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setIsPincodeOpen(true);
+                }}
+                className="w-full flex items-center gap-3.5 py-2.5 px-2 -mx-2 rounded-xl text-sm text-[#111111] hover:bg-neutral-50 transition-colors text-left"
+              >
+                <MapPin className="w-4 h-4 text-neutral-700 shrink-0" />
+                <span className="truncate">Your location: {selectedZone || '226010'}</span>
+              </button>
+              <Link
+                href="/contact"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-3.5 py-2.5 px-2 -mx-2 rounded-xl text-sm text-[#111111] hover:bg-neutral-50 transition-colors"
+              >
+                <Store className="w-4 h-4 text-neutral-700 shrink-0" />
+                <span>Kitchen: Gomti Nagar, Lucknow</span>
+              </Link>
+            </div>
+
+            {/* Group 3: Privacy & Policies */}
+            <div className="px-5 py-4 space-y-1">
+              <p className="text-xs font-bold text-[#111111] pb-1.5">Privacy &amp; Info</p>
+              {[
+                { href: '/privacy-policy', label: 'Privacy policy', icon: Lock },
+                { href: '/refund-policy', label: 'Refund policy', icon: ShieldCheck },
+                { href: '/terms', label: 'Terms & conditions', icon: FileText },
+                { href: '/faq', label: 'Help & FAQ', icon: HelpCircle },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-3 py-2 px-2 -mx-2 rounded-xl text-sm text-[#111111] hover:bg-neutral-50 transition-colors"
+                  >
+                    <span className="w-8 h-8 rounded-lg bg-neutral-100 flex items-center justify-center shrink-0">
+                      <Icon className="w-4 h-4 text-[#111111] stroke-[2]" />
+                    </span>
+                    <span className="font-medium">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Klarna-style Mobile Bottom Tab Bar */}
+      <nav
+        aria-label="Mobile navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-neutral-200 px-2 py-2 flex items-center justify-around"
+      >
+        {[
+          { href: '/', label: 'Home', icon: Home, active: pathname === '/' },
+          { href: '/shop', label: 'Shop', icon: ShoppingBag, active: pathname.startsWith('/shop') },
+          { href: '/track', label: 'Orders', icon: Receipt, active: pathname.startsWith('/track') },
+          { href: '/custom-cakes', label: 'Studio', icon: Sparkles, active: pathname.startsWith('/custom-cakes') },
+          {
+            href: customer ? '/account' : '/login',
+            label: 'You',
+            icon: User,
+            active: pathname.startsWith('/account') || pathname.startsWith('/login'),
+          },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <Link
+              key={tab.label}
+              href={tab.href}
+              className={`flex flex-col items-center gap-1 px-3 py-0.5 transition-colors ${
+                tab.active ? 'text-[#111111] font-bold' : 'text-neutral-500 font-medium hover:text-[#111111]'
+              }`}
+            >
+              <span
+                className={`px-3 py-1 rounded-full transition-colors ${
+                  tab.active ? 'bg-neutral-100' : ''
+                }`}
+              >
+                <Icon className={`w-5 h-5 ${tab.active ? 'stroke-[2.4]' : 'stroke-[1.8]'}`} />
+              </span>
+              <span className="text-[10px] leading-none">{tab.label}</span>
+            </Link>
+          );
+        })}
       </nav>
     </>
   );

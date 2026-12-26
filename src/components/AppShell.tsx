@@ -9,7 +9,6 @@ import CartDrawer from '@/components/CartDrawer';
 import CheckoutModal from '@/components/CheckoutModal';
 import PincodeChecker from '@/components/PincodeChecker';
 import FloatingCartBar from '@/components/FloatingCartBar';
-import AICakeConcierge from '@/components/AICakeConcierge';
 import { useCart } from '@/context/CartContext';
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -107,8 +106,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         onOpenCheckout={() => setIsCheckoutOpen(true)}
         selectedZone={selectedZone}
       />
-
-      <AICakeConcierge />
 
       <PincodeChecker
         isOpen={isPincodeOpen}
