@@ -2,8 +2,12 @@ import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 import { signCustomerToken } from '@/lib/auth';
+import { enforceRateLimit } from '@/lib/rate-limit';
 
 export async function POST(req: Request) {
+  const limited = enforceRateLimit(req, 'customer-login', 10, 15 * 60 * 1000);
+  if (limited) return limited;
+
   try {
     const { identifier, password } = await req.json();
 

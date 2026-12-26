@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAdminSession, getCustomerSession } from '@/lib/auth';
 import { sendWhatsAppNotification } from '@/lib/whatsapp';
+import { enforceRateLimit } from '@/lib/rate-limit';
 
 export async function GET(req: Request) {
   try {
@@ -36,6 +37,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const limited = enforceRateLimit(req, 'create-order', 10, 15 * 60 * 1000);
+  if (limited) return limited;
+
   try {
     const customerSession = await getCustomerSession();
     const body = await req.json();

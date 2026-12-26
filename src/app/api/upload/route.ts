@@ -1,11 +1,15 @@
 import { NextResponse } from 'next/server';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
+import { enforceRateLimit } from '@/lib/rate-limit';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export async function POST(req: Request) {
+  const limited = enforceRateLimit(req, 'upload', 20, 10 * 60 * 1000);
+  if (limited) return limited;
+
   try {
     const formData = await req.formData();
     const file = formData.get('file') as File | null;

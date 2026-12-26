@@ -1,7 +1,13 @@
 import jwt from 'jsonwebtoken';
 import { cookies, headers } from 'next/headers';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'anvika_bakers_lucknow_secret_key_2026';
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 16) {
+    throw new Error('JWT_SECRET environment variable must be set (min 16 characters).');
+  }
+  return secret;
+}
 
 export interface AdminPayload {
   id: string;
@@ -18,12 +24,12 @@ export interface CustomerPayload {
 }
 
 export function signAdminToken(payload: AdminPayload): string {
-  return jwt.sign({ ...payload, type: 'ADMIN' }, JWT_SECRET, { expiresIn: '7d' });
+  return jwt.sign({ ...payload, type: 'ADMIN' }, getJwtSecret(), { expiresIn: '7d' });
 }
 
 export function verifyAdminToken(token: string): AdminPayload | null {
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as AdminPayload & { type?: string };
+    const decoded = jwt.verify(token, getJwtSecret()) as AdminPayload & { type?: string };
     if (decoded.type && decoded.type !== 'ADMIN') return null;
     return decoded;
   } catch {
@@ -50,12 +56,12 @@ export async function getAdminSession(): Promise<AdminPayload | null> {
 }
 
 export function signCustomerToken(payload: CustomerPayload): string {
-  return jwt.sign({ ...payload, type: 'CUSTOMER' }, JWT_SECRET, { expiresIn: '30d' });
+  return jwt.sign({ ...payload, type: 'CUSTOMER' }, getJwtSecret(), { expiresIn: '30d' });
 }
 
 export function verifyCustomerToken(token: string): CustomerPayload | null {
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as CustomerPayload & { type?: string };
+    const decoded = jwt.verify(token, getJwtSecret()) as CustomerPayload & { type?: string };
     if (decoded.type !== 'CUSTOMER') return null;
     return decoded;
   } catch {

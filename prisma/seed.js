@@ -23,8 +23,11 @@ async function main() {
     },
   });
 
-  // 2. Seed Admin & Kitchen Staff Users
-  const adminHash = await bcrypt.hash('AnvikaAdmin2026!', 10);
+  // 2. Seed Admin & Kitchen Staff Users (override via env vars in production)
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'ChangeMeAdmin#2026!';
+  const kitchenPassword = process.env.SEED_KITCHEN_PASSWORD || 'ChangeMeKitchen#2026!';
+
+  const adminHash = await bcrypt.hash(adminPassword, 10);
   await prisma.adminUser.upsert({
     where: { email: 'admin@anvikabakers.com' },
     update: {},
@@ -36,7 +39,7 @@ async function main() {
     },
   });
 
-  const kitchenHash = await bcrypt.hash('Kitchen2026!', 10);
+  const kitchenHash = await bcrypt.hash(kitchenPassword, 10);
   await prisma.adminUser.upsert({
     where: { email: 'kitchen@anvikabakers.com' },
     update: {},

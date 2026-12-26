@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getAdminSession } from '@/lib/auth';
+import { getAdminSession, getCustomerSession } from '@/lib/auth';
 import { hasPermission, logAdminAudit } from '@/lib/rbac';
 import { sendWhatsAppNotification } from '@/lib/whatsapp';
 
@@ -39,7 +39,37 @@ export async function GET(
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
-    return NextResponse.json({ order });
+    const [admin, customer] = await Promise.all([getAdminSession(), getCustomerSession()]);
+    const isAuthorizedOwner = Boolean(admin) || Boolean(customer && order.customerId === customer.id);
+
+    if (isAuthorizedOwner) {
+      return NextResponse.json({ order });
+    }
+
+    // Public tracking view: strip sensitive PII (phone, email, street address, internal notes)
+    return NextResponse.json({
+      order: {
+        id: order.id,
+        orderNumber: order.orderNumber,
+        customerName: order.customerName.split(' ')[0],
+        locality: order.locality,
+        slotDate: order.slotDate,
+        slotWindow: order.slotWindow,
+        orderStatus: order.orderStatus,
+        paymentMethod: order.paymentMethod,
+        paymentStatus: order.paymentStatus,
+        subtotal: order.subtotal,
+        deliveryCharge: order.deliveryCharge,
+        discountAmount: order.discountAmount,
+        totalAmount: order.totalAmount,
+        assignedFleet: order.assignedFleet,
+        riderName: order.riderName,
+        trackingUrl: order.trackingUrl,
+        createdAt: order.createdAt,
+        items: order.items,
+        statusHistory: order.statusHistory,
+      },
+    });
   } catch (error: any) {
     return NextResponse.json(
       { error: 'Failed to fetch order', details: error.message },
