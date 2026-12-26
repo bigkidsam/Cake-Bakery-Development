@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { X, Trash2, ShoppingBag, ArrowRight, Plus, Minus, Sparkles } from 'lucide-react';
@@ -25,8 +25,7 @@ export default function CartDrawer({
   onRemoveItem,
   onProceedToCheckout,
 }: CartDrawerProps) {
-  const { updateQuantity } = useCart();
-  const [fulfillment, setFulfillment] = useState<'delivery' | 'pickup'>('delivery');
+  const { updateQuantity, fulfillmentMode: fulfillment, setFulfillmentMode: setFulfillment } = useCart();
 
   if (!isOpen) return null;
 

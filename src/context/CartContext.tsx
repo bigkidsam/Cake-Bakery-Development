@@ -10,6 +10,8 @@ interface CustomerSummary {
   phone: string;
 }
 
+export type FulfillmentMode = 'delivery' | 'pickup';
+
 interface CartContextType {
   cartItems: CartItem[];
   addToCart: (item: CartItem) => void;
@@ -18,6 +20,8 @@ interface CartContextType {
   clearCart: () => void;
   selectedZone: string | null;
   setSelectedZone: (zone: string | null) => void;
+  fulfillmentMode: FulfillmentMode;
+  setFulfillmentMode: (mode: FulfillmentMode) => void;
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
   isCheckoutOpen: boolean;
@@ -33,6 +37,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [selectedZone, setSelectedZone] = useState<string | null>('Gomti Nagar (226010)');
+  const [fulfillmentMode, setFulfillmentMode] = useState<FulfillmentMode>('delivery');
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isPincodeOpen, setIsPincodeOpen] = useState(false);
@@ -45,6 +50,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (saved) setCartItems(JSON.parse(saved));
       const savedZone = localStorage.getItem('anvika_zone');
       if (savedZone) setSelectedZone(savedZone);
+      const savedMode = localStorage.getItem('anvika_fulfillment');
+      if (savedMode === 'delivery' || savedMode === 'pickup') setFulfillmentMode(savedMode);
     } catch {}
     setHydrated(true);
     refreshCustomer();
@@ -61,6 +68,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem('anvika_zone', selectedZone);
     }
   }, [selectedZone, hydrated]);
+
+  useEffect(() => {
+    if (hydrated) {
+      localStorage.setItem('anvika_fulfillment', fulfillmentMode);
+    }
+  }, [fulfillmentMode, hydrated]);
 
   const refreshCustomer = async () => {
     try {
@@ -109,6 +122,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         clearCart,
         selectedZone,
         setSelectedZone,
+        fulfillmentMode,
+        setFulfillmentMode,
         isCartOpen,
         setIsCartOpen,
         isCheckoutOpen,

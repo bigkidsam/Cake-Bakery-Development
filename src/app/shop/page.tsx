@@ -28,7 +28,7 @@ const CAKE_COLORS = [
 
 function ShopContent() {
   const searchParams = useSearchParams();
-  const { addToCart, setIsCartOpen } = useCart();
+  const { addToCart, setIsCartOpen, fulfillmentMode, setFulfillmentMode } = useCart();
   const { showToast } = useToast();
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -50,7 +50,6 @@ function ShopContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'popular' | 'price-asc' | 'price-desc' | 'alpha'>('popular');
   const [sortSheetOpen, setSortSheetOpen] = useState(false);
-  const [fulfillmentMode, setFulfillmentMode] = useState<'delivery' | 'pickup'>('delivery');
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [customizingProduct, setCustomizingProduct] = useState<Product | null>(null);
 

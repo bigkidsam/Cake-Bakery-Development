@@ -19,6 +19,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import { formatPrice } from '@/lib/utils';
+import { useCart } from '@/context/CartContext';
 import { CartItem } from './CakeCustomizerModal';
 import DeliveryDatePicker from './ui/DeliveryDatePicker';
 
@@ -36,6 +37,7 @@ export default function CheckoutModal({
   onOrderSuccess,
 }: CheckoutModalProps) {
   const router = useRouter();
+  const { fulfillmentMode, setFulfillmentMode } = useCart();
 
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -112,7 +114,7 @@ export default function CheckoutModal({
 
   const subtotal = items.reduce((sum, i) => sum + i.totalPrice, 0);
   const matchedZone = zones.find((z) => z.name === locality);
-  const deliveryCharge = matchedZone ? matchedZone.deliveryCharge : 0;
+  const deliveryCharge = fulfillmentMode === 'pickup' ? 0 : matchedZone ? matchedZone.deliveryCharge : 0;
   const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0;
   const totalAmount = Math.max(0, subtotal + deliveryCharge - discountAmount);
 
@@ -150,8 +152,13 @@ export default function CheckoutModal({
       return;
     }
 
-    if (!customerName.trim() || customerPhone.replace(/\D/g, '').length < 10 || !address.trim()) {
-      setErrorMsg('Please complete recipient name, 10-digit mobile number, and full address.');
+    const isPickup = fulfillmentMode === 'pickup';
+    if (!customerName.trim() || customerPhone.replace(/\D/g, '').length < 10 || (!isPickup && !address.trim())) {
+      setErrorMsg(
+        isPickup
+          ? 'Please enter recipient name and 10-digit mobile number.'
+          : 'Please complete recipient name, 10-digit mobile number, and full address.'
+      );
       return;
     }
 
@@ -164,9 +171,9 @@ export default function CheckoutModal({
           customerName: customerName.trim(),
           customerPhone: customerPhone.trim(),
           customerEmail: customerEmail.trim(),
-          address: address.trim(),
-          locality,
-          pincode,
+          address: isPickup ? 'Self-Pickup at Anvika Bakers Kitchen, Gomti Nagar' : address.trim(),
+          locality: isPickup ? 'Gomti Nagar' : locality,
+          pincode: isPickup ? '226010' : pincode,
           slotDate,
           slotWindow,
           paymentMethod,
@@ -293,9 +300,28 @@ export default function CheckoutModal({
 
           {/* 1. Customer & Address (Farfetch-style Text Fields with Validation Checkmarks) */}
           <div className="space-y-3.5">
-            <div>
-              <h3 className="text-lg font-bold text-[#111111]">Add your delivery address</h3>
-              <p className="text-[11px] text-neutral-500 mt-0.5">* Required fields</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-lg font-bold text-[#111111]">
+                  {fulfillmentMode === 'pickup' ? 'Self-Pickup Details' : 'Add your delivery address'}
+                </h3>
+                <p className="text-[11px] text-neutral-500 mt-0.5">* Required fields</p>
+              </div>
+
+              <div className="bg-[#EDEDED] p-1 rounded-full grid grid-cols-2 w-40">
+                {(['delivery', 'pickup'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setFulfillmentMode(m)}
+                    className={`py-1 rounded-full text-xs font-semibold capitalize transition-all ${
+                      fulfillmentMode === m ? 'bg-[#111111] text-white shadow-sm' : 'text-[#111111]'
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -339,68 +365,77 @@ export default function CheckoutModal({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label className="text-xs font-medium text-[#111111] block mb-1">
-                  Locality / Delivery area *
-                </label>
-                <select
-                  value={locality}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setLocality(val);
-                    const z = zones.find((item) => item.name === val);
-                    if (z) setPincode(z.pincodes.split(',')[0].trim());
-                  }}
-                  className="w-full h-11 px-3.5 rounded-lg border border-neutral-300 focus:border-[#111111] text-sm bg-white font-medium text-[#111111] focus:outline-none"
-                >
-                  {(zones.length > 0 ? zones : [{ name: 'Gomti Nagar' }, { name: 'Indira Nagar' }, { name: 'Chinhat' }]).map((z) => (
-                    <option key={z.name} value={z.name}>
-                      {z.name} {z.deliveryCharge > 0 ? `(+₹${z.deliveryCharge})` : '(Free Delivery)'}
-                    </option>
-                  ))}
-                </select>
+            {fulfillmentMode === 'pickup' ? (
+              <div className="p-4 rounded-2xl bg-[#EAF6EE] border border-[#BBF7D0] text-xs space-y-1">
+                <p className="font-bold text-[#15803D]">Self-Pickup at Anvika Bakers Kitchen</p>
+                <p className="text-neutral-700">Gomti Nagar, Lucknow - 226010 • Free pickup in your selected slot</p>
               </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="text-xs font-medium text-[#111111] block mb-1">
+                      Locality / Delivery area *
+                    </label>
+                    <select
+                      value={locality}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setLocality(val);
+                        const z = zones.find((item) => item.name === val);
+                        if (z) setPincode(z.pincodes.split(',')[0].trim());
+                      }}
+                      className="w-full h-11 px-3.5 rounded-lg border border-neutral-300 focus:border-[#111111] text-sm bg-white font-medium text-[#111111] focus:outline-none"
+                    >
+                      {(zones.length > 0 ? zones : [{ name: 'Gomti Nagar' }, { name: 'Indira Nagar' }, { name: 'Chinhat' }]).map((z) => (
+                        <option key={z.name} value={z.name}>
+                          {z.name} {z.deliveryCharge > 0 ? `(+₹${z.deliveryCharge})` : '(Free Delivery)'}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-              <div>
-                <label className="text-xs font-medium text-[#111111] block mb-1">
-                  Lucknow PIN code *
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    required
-                    maxLength={6}
-                    value={pincode}
-                    onChange={(e) => setPincode(e.target.value)}
-                    placeholder="226010"
-                    className="w-full h-11 px-3.5 pr-9 rounded-lg border border-neutral-300 focus:border-[#111111] text-sm text-[#111111] placeholder:text-neutral-400 focus:outline-none transition-colors"
-                  />
-                  {/^\d{6}$/.test(pincode.trim()) && (
-                    <Check className="w-4 h-4 text-[#0F766E] stroke-[2.5] absolute right-3 top-1/2 -translate-y-1/2" />
-                  )}
+                  <div>
+                    <label className="text-xs font-medium text-[#111111] block mb-1">
+                      Lucknow PIN code *
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        required
+                        maxLength={6}
+                        value={pincode}
+                        onChange={(e) => setPincode(e.target.value)}
+                        placeholder="226010"
+                        className="w-full h-11 px-3.5 pr-9 rounded-lg border border-neutral-300 focus:border-[#111111] text-sm text-[#111111] placeholder:text-neutral-400 focus:outline-none transition-colors"
+                      />
+                      {/^\d{6}$/.test(pincode.trim()) && (
+                        <Check className="w-4 h-4 text-[#0F766E] stroke-[2.5] absolute right-3 top-1/2 -translate-y-1/2" />
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
 
-            <div>
-              <label className="text-xs font-medium text-[#111111] block mb-1">
-                Address *
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  required
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Start typing house/flat no., street, landmark"
-                  className="w-full h-11 px-3.5 pr-9 rounded-lg border border-neutral-300 focus:border-[#111111] text-sm text-[#111111] placeholder:text-neutral-400 focus:outline-none transition-colors"
-                />
-                {address.trim().length >= 6 && (
-                  <Check className="w-4 h-4 text-[#0F766E] stroke-[2.5] absolute right-3 top-1/2 -translate-y-1/2" />
-                )}
-              </div>
-            </div>
+                <div>
+                  <label className="text-xs font-medium text-[#111111] block mb-1">
+                    Address *
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      required
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                      placeholder="Start typing house/flat no., street, landmark"
+                      className="w-full h-11 px-3.5 pr-9 rounded-lg border border-neutral-300 focus:border-[#111111] text-sm text-[#111111] placeholder:text-neutral-400 focus:outline-none transition-colors"
+                    />
+                    {address.trim().length >= 6 && (
+                      <Check className="w-4 h-4 text-[#0F766E] stroke-[2.5] absolute right-3 top-1/2 -translate-y-1/2" />
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
           {/* 2. Delivery Date & Live Capacity Slots */}
@@ -582,7 +617,7 @@ export default function CheckoutModal({
 
             <div className="flex justify-between items-center text-neutral-700">
               <div className="relative inline-flex items-center gap-1.5">
-                <span>Delivery ({locality})</span>
+                <span>{fulfillmentMode === 'pickup' ? 'Self-Pickup (Gomti Nagar)' : `Delivery (${locality})`}</span>
                 <button
                   type="button"
                   onClick={() => setActiveTooltip((t) => (t === 'delivery' ? null : 'delivery'))}
