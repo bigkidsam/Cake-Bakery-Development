@@ -51,18 +51,6 @@ export default function Header() {
           scrolled ? 'bg-white/95 backdrop-blur-md shadow-sm' : 'bg-[#FAFAFC]'
         }`}
       >
-        {/* Compact Announcement Bar */}
-        {!scrolled && (
-          <div className="bg-[#111111] text-white text-[11px] py-1.5 px-4 text-center font-medium flex items-center justify-center gap-2">
-            <span className="veg-indicator bg-white">
-              <span className="veg-indicator-dot" />
-            </span>
-            <span>
-              100% Pure Vegetarian &amp; Eggless Patisserie • Fresh Same-Day Delivery in Gomti Nagar, Lucknow
-            </span>
-          </div>
-        )}
-
         {/* Main Navigation */}
         <div
           className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 transition-all duration-300 ${
