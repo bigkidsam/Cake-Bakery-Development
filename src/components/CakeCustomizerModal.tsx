@@ -258,7 +258,6 @@ export default function CakeCustomizerModal({
                     alt={product.name}
                     fill
                     className="object-cover"
-                    unoptimized
                   />
                 </div>
                 <div className="space-y-1 flex-1 min-w-0">
@@ -439,7 +438,7 @@ export default function CakeCustomizerModal({
                     <div className="flex items-center justify-between bg-white p-2.5 rounded-xl border border-emerald-300">
                       <div className="flex items-center gap-3">
                         <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-emerald-500">
-                          <Image src={photoUrl} alt="Uploaded cake photo" fill className="object-cover" unoptimized />
+                          <Image src={photoUrl} alt="Uploaded cake photo" fill className="object-cover" />
                         </div>
                         <div>
                           <p className="text-xs font-bold text-emerald-800">Photo Uploaded Securely</p>
@@ -493,7 +492,7 @@ export default function CakeCustomizerModal({
                           }`}
                         >
                           <div className="relative w-10 h-10 rounded-xl overflow-hidden bg-cream shrink-0">
-                            <Image src={addon.imageUrl} alt={addon.name} fill className="object-cover" unoptimized />
+                            <Image src={addon.imageUrl} alt={addon.name} fill className="object-cover" />
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-xs font-bold truncate">{addon.name}</p>

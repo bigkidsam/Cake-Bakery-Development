@@ -156,7 +156,6 @@ function SimilarCake3DCard({
               alt={item.name}
               fill
               className="object-cover transition-transform duration-500 ease-out group-hover:scale-108"
-              unoptimized
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#38251F]/45 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity" />
 

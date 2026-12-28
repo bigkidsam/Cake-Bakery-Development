@@ -142,7 +142,6 @@ export default function CartDrawer({
                           alt={item.productName}
                           fill
                           className="object-cover"
-                          unoptimized
                         />
                       </div>
 

@@ -353,7 +353,6 @@ export default function AdminProductsPage() {
                             alt={cake.name}
                             fill
                             className="object-cover"
-                            unoptimized
                           />
                         </div>
                         <div>
@@ -561,7 +560,6 @@ export default function AdminProductsPage() {
                         alt="Product preview"
                         fill
                         className="object-cover"
-                        unoptimized
                       />
                     </div>
                   )}
@@ -627,7 +625,7 @@ export default function AdminProductsPage() {
                   <div className="flex flex-wrap gap-2 pt-1">
                     {galleryImages.map((url, idx) => (
                       <div key={idx} className="relative w-14 h-14 rounded-xl overflow-hidden border border-slate-200 bg-white group">
-                        <Image src={url} alt={`Gallery ${idx + 1}`} fill className="object-cover" unoptimized />
+                        <Image src={url} alt={`Gallery ${idx + 1}`} fill className="object-cover" />
                         <button
                           type="button"
                           onClick={() => setGalleryImages((prev) => prev.filter((_, i) => i !== idx))}

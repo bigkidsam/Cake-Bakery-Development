@@ -16,7 +16,6 @@ export default function Footer() {
                   alt="Anvika Bakers Logo"
                   fill
                   className="object-cover"
-                  unoptimized
                 />
               </div>
               <span className="text-xl font-bold font-serif">Anvika Bakers</span>

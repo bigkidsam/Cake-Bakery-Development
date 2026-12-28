@@ -180,7 +180,7 @@ export default function KitchenPanelPage() {
                           {ord.photoUrl && (
                             <div className="flex items-center gap-2 pt-1">
                               <div className="relative w-12 h-12 rounded-xl overflow-hidden border border-[#E8DFD5]">
-                                <Image src={ord.photoUrl} alt="Photo print" fill className="object-cover" unoptimized />
+                                <Image src={ord.photoUrl} alt="Photo print" fill className="object-cover" />
                               </div>
                               <span className="text-[10px] font-bold text-[#477A5B]">Edible Photo Print Required</span>
                             </div>

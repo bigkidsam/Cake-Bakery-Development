@@ -220,7 +220,7 @@ export default function AdminProfilePage() {
             <div className="flex items-center gap-4">
               <div className="relative w-16 h-16 rounded-2xl overflow-hidden bg-[#F0E9DF] border border-[#E8DFD5] flex items-center justify-center">
                 {admin.avatarUrl ? (
-                  <Image src={admin.avatarUrl} alt={admin.name} fill className="object-cover" unoptimized />
+                  <Image src={admin.avatarUrl} alt={admin.name} fill className="object-cover" />
                 ) : (
                   <span className="font-serif font-bold text-2xl text-[#493329]">{admin.name.charAt(0)}</span>
                 )}
@@ -296,7 +296,7 @@ export default function AdminProfilePage() {
           <div className="flex items-center gap-4">
             <div className="relative w-14 h-14 rounded-2xl overflow-hidden bg-[#F0E9DF] border border-[#E8DFD5] flex items-center justify-center">
               {personalForm.avatarUrl ? (
-                <Image src={personalForm.avatarUrl} alt="Admin" fill className="object-cover" unoptimized />
+                <Image src={personalForm.avatarUrl} alt="Admin" fill className="object-cover" />
               ) : (
                 <User className="w-6 h-6 text-[#82756D]" />
               )}

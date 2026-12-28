@@ -466,7 +466,7 @@ export default function CustomCakeStudioPage() {
                   <div className="flex items-center justify-between p-4 rounded-2xl bg-[#FAF7F2] border border-[#477A5B]/40">
                     <div className="flex items-center gap-4">
                       <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-[#E8DFD5]">
-                        <Image src={photoUrl} alt="Reference upload" fill className="object-cover" unoptimized />
+                        <Image src={photoUrl} alt="Reference upload" fill className="object-cover" />
                       </div>
                       <div>
                         <p className="text-xs font-bold text-[#477A5B]">Image Uploaded Securely</p>
@@ -517,7 +517,7 @@ export default function CustomCakeStudioPage() {
                         }`}
                       >
                         <div className="relative w-12 h-12 rounded-xl overflow-hidden shrink-0">
-                          <Image src={addon.imageUrl} alt={addon.name} fill className="object-cover" unoptimized />
+                          <Image src={addon.imageUrl} alt={addon.name} fill className="object-cover" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-bold text-[#30251F] truncate">{addon.name}</p>

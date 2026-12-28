@@ -92,7 +92,6 @@ export default function Header() {
                   fill
                   className="object-cover"
                   priority
-                  unoptimized
                 />
               </div>
               <div>
@@ -240,14 +239,6 @@ export default function Header() {
                   {cartCount}
                 </span>
               )}
-            </button>
-
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-xl text-[#30251F] hover:bg-[#F0E9DF]"
-              aria-label="Toggle Mobile Menu"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>

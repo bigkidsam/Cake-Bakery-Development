@@ -284,7 +284,6 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
                       fill
                       className="object-cover"
                       priority={idx === 0}
-                      unoptimized
                     />
                   </div>
                 ))}
@@ -356,7 +355,7 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
                       activeIndex === idx ? 'border-[#493329] ring-2 ring-[#C5A477]/40' : 'border-[#E8DFD5] opacity-70 hover:opacity-100'
                     }`}
                   >
-                    <Image src={imgUrl} alt={`${product.name} view ${idx + 1}`} fill className="object-cover" unoptimized />
+                    <Image src={imgUrl} alt={`${product.name} view ${idx + 1}`} fill className="object-cover" />
                   </button>
                 ))}
               </div>
@@ -797,7 +796,6 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
                         alt={`Review photo by ${rev.authorName}`}
                         fill
                         className="object-cover"
-                        unoptimized
                       />
                     </a>
                   )}
@@ -813,7 +811,7 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="relative w-10 h-10 rounded-xl overflow-hidden bg-white border border-neutral-200 shrink-0">
-                    <Image src={product.imageUrl} alt={product.name} fill className="object-cover" unoptimized />
+                    <Image src={product.imageUrl} alt={product.name} fill className="object-cover" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-[#161B26] truncate">{product.name}</p>
@@ -919,7 +917,6 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
                         alt="Uploaded feedback preview"
                         fill
                         className="object-cover"
-                        unoptimized
                       />
                     </div>
                     <button
@@ -1043,7 +1040,7 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
           )}
 
           <div className="relative w-full max-w-3xl aspect-square" onClick={(e) => e.stopPropagation()}>
-            <Image src={activeImg || product.imageUrl} alt={product.name} fill className="object-contain" unoptimized />
+            <Image src={activeImg || product.imageUrl} alt={product.name} fill className="object-contain" />
           </div>
         </div>
       )}

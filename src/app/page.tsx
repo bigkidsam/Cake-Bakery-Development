@@ -341,7 +341,6 @@ export default function HomePage() {
                   fill
                   className="object-cover"
                   priority
-                  unoptimized
                 />
                 <div className="absolute inset-x-3 bottom-3 rounded-2xl bg-[#111111]/80 backdrop-blur-md border border-white/15 px-4 py-3.5 text-white shadow-lg">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-[#F9B4CE]">
@@ -458,7 +457,6 @@ export default function HomePage() {
                       alt={cat.label}
                       fill
                       className="object-cover group-hover:scale-105 transition-transform duration-300"
-                      unoptimized
                     />
                   </div>
                   <span className="text-[11px] sm:text-xs font-semibold text-[#111111] text-center leading-tight line-clamp-2">
@@ -506,7 +504,6 @@ export default function HomePage() {
                     alt="Belgian Chocolate Cake"
                     fill
                     className="object-cover"
-                    unoptimized
                   />
                 </div>
 
@@ -517,7 +514,6 @@ export default function HomePage() {
                     alt="Custom Tiered Celebration Cake"
                     fill
                     className="object-cover"
-                    unoptimized
                   />
                 </div>
 
@@ -528,7 +524,6 @@ export default function HomePage() {
                     alt="Red Velvet Cake"
                     fill
                     className="object-cover"
-                    unoptimized
                   />
                 </div>
 
@@ -561,7 +556,6 @@ export default function HomePage() {
                     alt={occ.name}
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-500"
-                    unoptimized
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/5" />
                   {occ.badge && (
@@ -696,7 +690,6 @@ export default function HomePage() {
                           alt={cake.name}
                           fill
                           className="object-cover group-hover:scale-105 transition-transform duration-500"
-                          unoptimized
                         />
                       </Link>
                       <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between space-y-2.5">
@@ -756,7 +749,6 @@ export default function HomePage() {
                             alt={cake.name}
                             fill
                             className="object-cover group-hover:scale-105 transition-transform duration-500"
-                            unoptimized
                           />
                         </Link>
                         <div className="absolute top-3 left-3 flex items-center gap-1.5">
@@ -900,7 +892,6 @@ export default function HomePage() {
                                     alt={cake.name}
                                     fill
                                     className="object-cover"
-                                    unoptimized
                                   />
                                 </div>
                                 <div className="min-w-0">
@@ -1004,7 +995,6 @@ export default function HomePage() {
                             alt={cake.name}
                             fill
                             className="object-cover group-hover:scale-105 transition-transform duration-500"
-                            unoptimized
                           />
                           {photoCount > 1 && (
                             <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 bg-white/90 backdrop-blur-sm text-[#111111] text-[11px] font-bold px-2 py-1 rounded-full shadow-sm">
@@ -1165,7 +1155,6 @@ export default function HomePage() {
                               alt={item.title}
                               fill
                               className="object-cover"
-                              unoptimized
                             />
                           </div>
                         </div>

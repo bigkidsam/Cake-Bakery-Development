@@ -375,7 +375,6 @@ export default function OrderTrackingPage({
                       alt="Photo Cake Print"
                       fill
                       className="object-cover"
-                      unoptimized
                     />
                   </div>
                   <div>

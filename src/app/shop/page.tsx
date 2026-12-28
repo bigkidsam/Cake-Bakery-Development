@@ -563,7 +563,6 @@ function ShopContent() {
                     alt={ad.title}
                     fill
                     className="object-cover"
-                    unoptimized
                   />
                   <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/15 to-transparent" />
                 </div>
@@ -664,7 +663,6 @@ function ShopContent() {
                     alt={pill.shortLabel}
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-300"
-                    unoptimized
                   />
                 </div>
                 <span
@@ -782,7 +780,7 @@ function ShopContent() {
                   >
                     <div className="relative aspect-[4/3] bg-[#F0E9DF] overflow-hidden">
                       <Link href={`/product/${cake.slug}`}>
-                        <Image src={cake.imageUrl} alt={cake.name} fill className="object-cover group-hover:scale-105 transition-transform duration-500" unoptimized />
+                        <Image src={cake.imageUrl} alt={cake.name} fill className="object-cover group-hover:scale-105 transition-transform duration-500" />
                       </Link>
                       <div className="absolute top-3 left-3 flex items-center gap-1.5">
                         <span className="bg-white/95 px-2.5 py-1 rounded-full flex items-center gap-1 text-[10px] font-semibold text-[#477A5B] border border-[#E8DFD5]">

@@ -450,7 +450,7 @@ function OrdersContent() {
               {selectedOrder.photoUrl && (
                 <div className="flex items-center gap-3 p-2 rounded-xl bg-[#FAF7F2] border border-[#E8DFD5]">
                   <div className="relative w-14 h-14 rounded-lg overflow-hidden">
-                    <Image src={selectedOrder.photoUrl} alt="Uploaded cake photo" fill className="object-cover" unoptimized />
+                    <Image src={selectedOrder.photoUrl} alt="Uploaded cake photo" fill className="object-cover" />
                   </div>
                   <span className="font-semibold text-[#477A5B]">Uploaded Edible Photo Print</span>
                 </div>

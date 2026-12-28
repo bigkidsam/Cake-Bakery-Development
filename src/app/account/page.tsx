@@ -457,7 +457,7 @@ export default function CustomerAccountPage() {
       <div className="flex items-center gap-3 pb-4 border-b border-[#E8D9C7]">
         <div className="relative w-12 h-12 rounded-full overflow-hidden bg-[#E8D9C7]/60 border border-[#C6A15B]/50 flex items-center justify-center shrink-0 shadow-inner">
           {customer.avatarUrl ? (
-            <Image src={customer.avatarUrl} alt={customer.fullName} fill className="object-cover" unoptimized />
+            <Image src={customer.avatarUrl} alt={customer.fullName} fill className="object-cover" />
           ) : (
             <span className="font-serif font-bold text-lg text-[#38251F]">
               {customer.fullName.charAt(0)}
@@ -518,7 +518,7 @@ export default function CustomerAccountPage() {
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="relative w-9 h-9 rounded-full overflow-hidden bg-[#E8D9C7]/60 border border-[#C6A15B]/50 flex items-center justify-center shrink-0">
               {customer.avatarUrl ? (
-                <Image src={customer.avatarUrl} alt={customer.fullName} fill className="object-cover" unoptimized />
+                <Image src={customer.avatarUrl} alt={customer.fullName} fill className="object-cover" />
               ) : (
                 <span className="font-serif font-bold text-sm text-[#38251F]">
                   {customer.fullName.charAt(0)}
@@ -570,7 +570,7 @@ export default function CustomerAccountPage() {
                     <div className="flex items-center gap-4">
                       <div className="relative w-16 h-16 rounded-2xl overflow-hidden bg-[#E8D9C7]/60 border border-[#C6A15B]/50 flex items-center justify-center shrink-0 shadow-md">
                         {customer.avatarUrl ? (
-                          <Image src={customer.avatarUrl} alt={customer.fullName} fill className="object-cover" unoptimized />
+                          <Image src={customer.avatarUrl} alt={customer.fullName} fill className="object-cover" />
                         ) : (
                           <span className="font-serif font-bold text-2xl text-[#38251F]">
                             {customer.fullName.charAt(0)}
@@ -723,7 +723,6 @@ export default function CustomerAccountPage() {
                             alt="Anvika Bakers Deals"
                             fill
                             className="object-cover"
-                            unoptimized
                           />
                         </div>
                       </div>
@@ -881,7 +880,6 @@ export default function CustomerAccountPage() {
                                       alt={currentQuest.title}
                                       fill
                                       className="object-cover"
-                                      unoptimized
                                     />
                                   </div>
                                   <span className="absolute -right-3 -bottom-1 bg-[#FDE047] text-[#111111] text-[11px] font-black px-2 py-0.5 rounded-lg shadow -rotate-6">
@@ -1109,7 +1107,7 @@ export default function CustomerAccountPage() {
                 <div className="flex items-center gap-4">
                   <div className="relative w-16 h-16 rounded-2xl overflow-hidden bg-[#F0E9DF] border border-[#E8DFD5] flex items-center justify-center">
                     {personalForm.avatarUrl ? (
-                      <Image src={personalForm.avatarUrl} alt="Avatar" fill className="object-cover" unoptimized />
+                      <Image src={personalForm.avatarUrl} alt="Avatar" fill className="object-cover" />
                     ) : (
                       <User className="w-7 h-7 text-[#82756D]" />
                     )}
@@ -1439,7 +1437,6 @@ export default function CustomerAccountPage() {
                             alt="Anvika Bakers Deals"
                             fill
                             className="object-cover"
-                            unoptimized
                           />
                         </div>
                       </div>
@@ -1597,7 +1594,6 @@ export default function CustomerAccountPage() {
                                       alt={currentQuest.title}
                                       fill
                                       className="object-cover"
-                                      unoptimized
                                     />
                                   </div>
                                   <span className="absolute -right-3 -bottom-1 bg-[#FDE047] text-[#111111] text-[11px] font-black px-2 py-0.5 rounded-lg shadow -rotate-6">
@@ -1819,7 +1815,7 @@ export default function CustomerAccountPage() {
                         <div className="flex items-center justify-between gap-3">
                           <Link href={`/product/${w.product.slug}`} className="flex items-center gap-3 min-w-0">
                             <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 shadow-sm">
-                              <Image src={w.product.imageUrl} alt={w.product.name} fill className="object-cover" unoptimized />
+                              <Image src={w.product.imageUrl} alt={w.product.name} fill className="object-cover" />
                             </div>
                             <div className="min-w-0">
                               <p className="text-sm font-bold font-serif text-[#30251F] truncate">{w.product.name}</p>
@@ -2277,7 +2273,6 @@ export default function CustomerAccountPage() {
                             alt="Anvika Bakers Deals"
                             fill
                             className="object-cover"
-                            unoptimized
                           />
                         </div>
                       </div>
@@ -2435,7 +2430,6 @@ export default function CustomerAccountPage() {
                                       alt={currentQuest.title}
                                       fill
                                       className="object-cover"
-                                      unoptimized
                                     />
                                   </div>
                                   <span className="absolute -right-3 -bottom-1 bg-[#FDE047] text-[#111111] text-[11px] font-black px-2 py-0.5 rounded-lg shadow -rotate-6">
@@ -2917,7 +2911,6 @@ export default function CustomerAccountPage() {
                             alt="Anvika Bakers Deals"
                             fill
                             className="object-cover"
-                            unoptimized
                           />
                         </div>
                       </div>
@@ -3075,7 +3068,6 @@ export default function CustomerAccountPage() {
                                       alt={currentQuest.title}
                                       fill
                                       className="object-cover"
-                                      unoptimized
                                     />
                                   </div>
                                   <span className="absolute -right-3 -bottom-1 bg-[#FDE047] text-[#111111] text-[11px] font-black px-2 py-0.5 rounded-lg shadow -rotate-6">
