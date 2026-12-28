@@ -40,7 +40,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const limited = enforceRateLimit(req, 'create-order', 10, 15 * 60 * 1000);
+  const limited = await enforceRateLimit(req, 'create-order', 10, 15 * 60 * 1000);
   if (limited) return limited;
 
   try {

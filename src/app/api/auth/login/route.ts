@@ -6,7 +6,7 @@ import { enforceRateLimit } from '@/lib/rate-limit';
 import { sendLoginAlertEmail } from '@/lib/email';
 
 export async function POST(req: Request) {
-  const limited = enforceRateLimit(req, 'admin-login', 10, 15 * 60 * 1000);
+  const limited = await enforceRateLimit(req, 'admin-login', 10, 15 * 60 * 1000);
   if (limited) return limited;
 
   try {

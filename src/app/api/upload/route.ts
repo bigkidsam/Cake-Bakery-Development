@@ -8,7 +8,7 @@ const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export async function POST(req: Request) {
-  const limited = enforceRateLimit(req, 'upload', 20, 10 * 60 * 1000);
+  const limited = await enforceRateLimit(req, 'upload', 20, 10 * 60 * 1000);
   if (limited) return limited;
 
   try {
