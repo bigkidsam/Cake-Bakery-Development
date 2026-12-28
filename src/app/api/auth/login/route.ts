@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 import { signAdminToken } from '@/lib/auth';
 import { enforceRateLimit } from '@/lib/rate-limit';
+import { sendLoginAlertEmail } from '@/lib/email';
 
 export async function POST(req: Request) {
   const limited = enforceRateLimit(req, 'admin-login', 10, 15 * 60 * 1000);
@@ -74,6 +75,8 @@ export async function POST(req: Request) {
       name: admin.name,
       role: admin.role,
     });
+
+    void sendLoginAlertEmail(admin.email, admin.name);
 
     const response = NextResponse.json({
       success: true,

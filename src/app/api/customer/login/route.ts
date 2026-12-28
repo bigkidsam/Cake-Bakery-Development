@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 import { signCustomerToken } from '@/lib/auth';
 import { enforceRateLimit } from '@/lib/rate-limit';
+import { sendLoginAlertEmail } from '@/lib/email';
 
 export async function POST(req: Request) {
   const limited = enforceRateLimit(req, 'customer-login', 10, 15 * 60 * 1000);
@@ -63,6 +64,8 @@ export async function POST(req: Request) {
         location: 'Lucknow, India',
       },
     });
+
+    void sendLoginAlertEmail(customer.email, customer.fullName);
 
     const res = NextResponse.json({
       success: true,

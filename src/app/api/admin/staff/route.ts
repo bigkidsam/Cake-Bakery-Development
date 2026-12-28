@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 import { requirePermission, logAdminAudit } from '@/lib/rbac';
+import { sendEmail } from '@/lib/email';
 
 export async function GET() {
   const actor = await requirePermission('MANAGE_STAFF');
@@ -40,6 +41,11 @@ export async function POST(req: Request) {
         },
       });
       await logAdminAudit(actor, 'INVITE_STAFF', inv.id, `${inv.email} as ${inv.role}`);
+      void sendEmail({
+        to: inv.email,
+        subject: `You are invited to Anvika Bakers Admin (${inv.role})`,
+        html: `<p>Hi ${inv.name},</p><p>${actor.name} invited you to the Anvika Bakers Admin Console as <strong>${inv.role}</strong>.</p>`,
+      });
       return NextResponse.json({ invitation: inv }, { status: 201 });
     }
 
@@ -62,6 +68,11 @@ export async function POST(req: Request) {
     });
 
     await logAdminAudit(actor, 'CREATE_STAFF_USER', created.id, `${created.email} (${created.role})`);
+    void sendEmail({
+      to: created.email,
+      subject: `Your Anvika Bakers Staff Account (${created.role})`,
+      html: `<p>Hi ${created.name},</p><p>Your Anvika Bakers Admin/Staff account has been created with role <strong>${created.role}</strong>. You can now sign in at /admin/login using your email.</p>`,
+    });
     return NextResponse.json({ staff: created }, { status: 201 });
   } catch (err: any) {
     return NextResponse.json({ error: 'Failed to create staff user', details: err.message }, { status: 500 });

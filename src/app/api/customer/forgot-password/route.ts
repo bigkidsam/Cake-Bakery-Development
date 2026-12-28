@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
+import { isEmailConfigured, sendPasswordResetEmail } from '@/lib/email';
 
 export async function POST(req: Request) {
   try {
@@ -55,10 +56,24 @@ export async function POST(req: Request) {
       data: { resetToken: token, resetExpiry: expiry },
     });
 
+    const origin =
+      req.headers.get('origin') ||
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      'https://cake-bakery-development-jbzi.vercel.app';
+    const resetUrl = `${origin}/forgot-password?token=${token}`;
+
+    if (isEmailConfigured()) {
+      await sendPasswordResetEmail(user.email, user.fullName, resetUrl, token);
+      return NextResponse.json({
+        success: true,
+        message: 'Password reset link & token sent to your registered email.',
+      });
+    }
+
     return NextResponse.json({
       success: true,
-      message: 'Reset token generated (Email provider pending configuration — use this token in demo mode).',
-      demoResetToken: process.env.SMTP_HOST ? undefined : token,
+      message: 'Reset token generated (Add RESEND_API_KEY in Vercel to send real emails).',
+      demoResetToken: token,
     });
   } catch (err: any) {
     return NextResponse.json({ error: 'Password reset failed', details: err.message }, { status: 500 });

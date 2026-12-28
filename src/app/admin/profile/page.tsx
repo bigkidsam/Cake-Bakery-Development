@@ -38,6 +38,8 @@ export default function AdminProfilePage() {
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+  const [emailPassword, setEmailPassword] = useState('');
 
   const loadProfile = async () => {
     setLoading(true);
@@ -114,6 +116,24 @@ export default function AdminProfilePage() {
       loadProfile();
     } else {
       showToast(d.error || 'Password update failed', 'error');
+    }
+  };
+
+  const handleChangeEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch('/api/admin/profile', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ newEmail, currentPassword: emailPassword }),
+    });
+    const d = await res.json();
+    if (res.ok) {
+      showToast('Admin email updated securely', 'success');
+      setNewEmail('');
+      setEmailPassword('');
+      loadProfile();
+    } else {
+      showToast(d.error || 'Email update failed', 'error');
     }
   };
 
@@ -334,6 +354,15 @@ export default function AdminProfilePage() {
               <input type="password" required minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="New Password (min 8 chars)" className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DFD5]" />
               <button type="submit" className="bg-[#493329] text-[#FAF7F2] px-5 py-2.5 rounded-xl font-bold">
                 Change Admin Password
+              </button>
+            </form>
+
+            <form onSubmit={handleChangeEmail} className="pt-4 border-t border-[#E8DFD5] space-y-3">
+              <p className="font-bold text-[#30251F]">Change Login Email</p>
+              <input type="email" required value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder={`New Email (current: ${admin.email})`} className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DFD5]" />
+              <input type="password" required value={emailPassword} onChange={(e) => setEmailPassword(e.target.value)} placeholder="Confirm Current Password" className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DFD5]" />
+              <button type="submit" className="bg-[#493329] text-[#FAF7F2] px-5 py-2.5 rounded-xl font-bold">
+                Update Admin Email
               </button>
             </form>
 

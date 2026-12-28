@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { put } from '@vercel/blob';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import { enforceRateLimit } from '@/lib/rate-limit';
@@ -38,6 +39,27 @@ export async function POST(req: Request) {
     const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
     const safeExt = ['jpg', 'jpeg', 'png', 'webp'].includes(ext) ? ext : 'jpg';
     const filename = `cake-photo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
+
+    if (process.env.BLOB_READ_WRITE_TOKEN) {
+      const blob = await put(`uploads/${filename}`, buffer, {
+        access: 'public',
+        contentType: file.type,
+      });
+
+      return NextResponse.json({
+        success: true,
+        url: blob.url,
+        filename,
+        size: file.size,
+      });
+    }
+
+    if (process.env.VERCEL) {
+      return NextResponse.json(
+        { error: 'Cloud image storage is not configured yet. Connect Vercel Blob Storage (BLOB_READ_WRITE_TOKEN).' },
+        { status: 503 }
+      );
+    }
 
     const uploadDir = path.join(process.cwd(), 'public', 'uploads');
     await mkdir(uploadDir, { recursive: true });

@@ -14,6 +14,8 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status');
     const slot = searchParams.get('slot');
+    const rawLimit = Number(searchParams.get('limit') || 100);
+    const take = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 250) : 100;
 
     const orders = await prisma.order.findMany({
       where: {
@@ -25,6 +27,7 @@ export async function GET(req: Request) {
         statusHistory: { orderBy: { createdAt: 'desc' } },
       },
       orderBy: { createdAt: 'desc' },
+      take,
     });
 
     return NextResponse.json({ orders });

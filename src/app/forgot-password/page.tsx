@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import AppShell from '@/components/AppShell';
 
@@ -11,6 +11,15 @@ export default function ForgotPasswordPage() {
   const [step, setStep] = useState<'request' | 'reset' | 'done'>('request');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tokenFromUrl = params.get('token');
+    if (tokenFromUrl) {
+      setResetToken(tokenFromUrl);
+      setStep('reset');
+    }
+  }, []);
 
   const handleRequest = async (e: React.FormEvent) => {
     e.preventDefault();

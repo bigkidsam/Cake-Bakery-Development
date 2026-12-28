@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 import { signCustomerToken } from '@/lib/auth';
+import { sendWelcomeEmail } from '@/lib/email';
 
 export async function POST(req: Request) {
   try {
@@ -58,6 +59,8 @@ export async function POST(req: Request) {
       fullName: customer.fullName,
       phone: customer.phone,
     });
+
+    void sendWelcomeEmail(customer.email, customer.fullName);
 
     const res = NextResponse.json(
       {

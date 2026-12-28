@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
-import { getAdminSession } from '@/lib/auth';
+import { getAdminSession, signAdminToken } from '@/lib/auth';
 import { logAdminAudit } from '@/lib/rbac';
+import { sendEmail } from '@/lib/email';
 
 export async function GET() {
   const session = await getAdminSession();
@@ -82,7 +83,76 @@ export async function PATCH(req: Request) {
         data: { adminId: session.id, eventType: 'PASSWORD_CHANGED', details: 'Admin password updated' },
       });
       await logAdminAudit(session, 'ADMIN_PASSWORD_CHANGED', session.id);
+      void sendEmail({
+        to: user.email,
+        subject: 'Your Anvika Admin password was changed',
+        html: `<p>Hi ${user.name},</p><p>Your Anvika Bakers Admin Console password was just updated. If this wasn't you, contact your Super Admin immediately.</p>`,
+      });
       return NextResponse.json({ success: true, message: 'Password updated securely.' });
+    }
+
+    // 1b. Change Login Email (requires currentPassword)
+    if (body.newEmail) {
+      const cleanEmail = String(body.newEmail).trim().toLowerCase();
+      if (!cleanEmail.includes('@') || !body.currentPassword) {
+        return NextResponse.json(
+          { error: 'Valid new email and current password are required.' },
+          { status: 400 }
+        );
+      }
+
+      const user = await prisma.adminUser.findUnique({ where: { id: session.id } });
+      if (!user || !(await bcrypt.compare(body.currentPassword, user.passwordHash))) {
+        return NextResponse.json({ error: 'Current password is incorrect.' }, { status: 400 });
+      }
+
+      const existing = await prisma.adminUser.findUnique({ where: { email: cleanEmail } });
+      if (existing && existing.id !== session.id) {
+        return NextResponse.json({ error: 'That email is already in use by another staff account.' }, { status: 409 });
+      }
+
+      const oldEmail = user.email;
+      const updatedUser = await prisma.adminUser.update({
+        where: { id: session.id },
+        data: { email: cleanEmail },
+      });
+
+      await prisma.securityEvent.create({
+        data: { adminId: session.id, eventType: 'EMAIL_CHANGED', details: `Admin email changed from ${oldEmail} to ${cleanEmail}` },
+      });
+      await logAdminAudit(session, 'ADMIN_EMAIL_CHANGED', session.id, `${oldEmail} -> ${cleanEmail}`);
+
+      void sendEmail({
+        to: oldEmail,
+        subject: 'Your Anvika Admin email was changed',
+        html: `<p>Hi ${user.name},</p><p>Your Admin login email was changed from <strong>${oldEmail}</strong> to <strong>${cleanEmail}</strong>.</p>`,
+      });
+      void sendEmail({
+        to: cleanEmail,
+        subject: 'New Anvika Admin login email confirmed',
+        html: `<p>Hi ${user.name},</p><p>Your Anvika Bakers Admin Console login email is now <strong>${cleanEmail}</strong>.</p>`,
+      });
+
+      const newToken = signAdminToken({
+        id: updatedUser.id,
+        email: updatedUser.email,
+        name: updatedUser.name,
+        role: updatedUser.role,
+      });
+
+      const res = NextResponse.json({
+        success: true,
+        email: updatedUser.email,
+        message: 'Admin email updated securely.',
+      });
+      res.cookies.set('anvika_admin_token', newToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 60 * 60 * 24 * 7,
+      });
+      return res;
     }
 
     // 2. Toggle 2FA
