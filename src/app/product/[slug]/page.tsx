@@ -36,6 +36,7 @@ import {
   Bookmark,
   MessageSquare,
   Copy,
+  Camera,
 } from 'lucide-react';
 
 export default function ProductDetailPage({ params }: { params: { slug: string } }) {
@@ -61,6 +62,8 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
   const [selectedTags, setSelectedTags] = useState<string[]>(['Reasonable price', 'Quick delivery']);
   const [comment, setComment] = useState('');
   const [authorName, setAuthorName] = useState('');
+  const [reviewImageUrl, setReviewImageUrl] = useState('');
+  const [uploadingReviewImg, setUploadingReviewImg] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -168,6 +171,27 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
     setIsCartOpen(true);
   };
 
+  const handleReviewPhotoUpload = async (file?: File | null) => {
+    if (!file) return;
+    setUploadingReviewImg(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Failed to upload photo', 'error');
+      } else if (data.url) {
+        setReviewImageUrl(data.url);
+        showToast('Photo attached to review!', 'success');
+      }
+    } catch {
+      showToast('Upload failed', 'error');
+    } finally {
+      setUploadingReviewImg(false);
+    }
+  };
+
   const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const tagPrefix = selectedTags.length > 0 ? `[${selectedTags.join(' • ')}] ` : '';
@@ -176,13 +200,20 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
     const res = await fetch('/api/reviews', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ productId: product.id, authorName, rating, comment: finalComment }),
+      body: JSON.stringify({
+        productId: product.id,
+        authorName,
+        rating,
+        comment: finalComment,
+        imageUrl: reviewImageUrl || null,
+      }),
     });
     const data = await res.json();
     if (res.ok) {
       setReviews((prev) => [data.review, ...prev]);
       setComment('');
       setSelectedTags([]);
+      setReviewImageUrl('');
       showToast('Review submitted!', 'success');
     }
   };
@@ -754,6 +785,22 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
                     )}
                   </div>
                   <p className="text-xs text-[#30251F]">{rev.comment}</p>
+                  {rev.imageUrl && (
+                    <a
+                      href={rev.imageUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-block relative w-24 h-24 rounded-xl overflow-hidden border border-neutral-200 hover:opacity-90 transition-opacity"
+                    >
+                      <Image
+                        src={rev.imageUrl}
+                        alt={`Review photo by ${rev.authorName}`}
+                        fill
+                        className="object-cover"
+                        unoptimized
+                      />
+                    </a>
+                  )}
                   <p className="text-[11px] font-semibold text-[#82756D]">— {rev.authorName}</p>
                 </div>
               ))
@@ -861,6 +908,63 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
                 placeholder="Share your impressions with us"
                 className="w-full px-4 py-3 rounded-2xl bg-[#F3F4F6] border border-transparent focus:border-[#161B26] focus:bg-white text-xs sm:text-sm text-[#161B26] placeholder:text-neutral-500 focus:outline-none"
               />
+
+              {/* Optional Photo Feedback: Take Photo or Choose from File */}
+              <div className="pt-1">
+                {reviewImageUrl ? (
+                  <div className="flex items-center gap-3">
+                    <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-neutral-200 bg-neutral-100 shrink-0">
+                      <Image
+                        src={reviewImageUrl}
+                        alt="Uploaded feedback preview"
+                        fill
+                        className="object-cover"
+                        unoptimized
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setReviewImageUrl('')}
+                      className="text-xs font-semibold text-[#DC2626] hover:underline"
+                    >
+                      Remove photo
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#161B26] hover:bg-black text-xs font-semibold text-white cursor-pointer transition-colors">
+                      <Camera className="w-3.5 h-3.5" />
+                      <span>{uploadingReviewImg ? 'Uploading...' : 'Take photo'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        disabled={uploadingReviewImg}
+                        className="hidden"
+                        onChange={(e) => {
+                          handleReviewPhotoUpload(e.target.files?.[0]);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+
+                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#F3F4F6] hover:bg-neutral-200 text-xs font-semibold text-[#161B26] cursor-pointer transition-colors">
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Choose from file</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/jpg,image/png,image/webp"
+                        disabled={uploadingReviewImg}
+                        className="hidden"
+                        onChange={(e) => {
+                          handleReviewPhotoUpload(e.target.files?.[0]);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
             </div>
 
             <p className="text-[11px] text-neutral-500 text-center">

@@ -194,18 +194,20 @@ export default function AdminDeliveryCommandPage() {
                           </a>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => (editingOrderId === o.id ? setEditingOrderId(null) : openAssignForm(o))}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#E8DFD5] bg-[#FAF7F2] hover:bg-[#F0E9DF] text-[#30251F] font-semibold shrink-0"
-                      >
-                        <Edit2 className="w-3 h-3" />
-                        <span>{editingOrderId === o.id ? 'Close' : 'Assign Rider'}</span>
-                      </button>
+                      {o.orderStatus !== 'DELIVERED' && (
+                        <button
+                          type="button"
+                          onClick={() => (editingOrderId === o.id ? setEditingOrderId(null) : openAssignForm(o))}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#E8DFD5] bg-[#FAF7F2] hover:bg-[#F0E9DF] text-[#30251F] font-semibold shrink-0"
+                        >
+                          <Edit2 className="w-3 h-3" />
+                          <span>{editingOrderId === o.id ? 'Close' : 'Assign Rider'}</span>
+                        </button>
+                      )}
                     </div>
                   </div>
 
-                  {editingOrderId === o.id && (
+                  {editingOrderId === o.id && o.orderStatus !== 'DELIVERED' && (
                     <div className="bg-[#FAF7F2] border border-[#E8DFD5] rounded-2xl p-3.5 grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-end">
                       <div>
                         <label className="font-bold text-[#30251F] block mb-1">Fleet</label>

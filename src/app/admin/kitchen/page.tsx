@@ -28,12 +28,27 @@ export default function KitchenPanelPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const loadQueue = async () => {
+  const loadQueue = async (isManual = false) => {
     setLoading(true);
     try {
-      const res = await fetch('/api/orders');
+      const res = await fetch('/api/orders', { cache: 'no-store' });
       const data = await res.json();
-      if (data.orders) setOrders(data.orders);
+      if (!res.ok) {
+        if (isManual) {
+          showToast(data.error || 'Could not refresh queue', 'error');
+        }
+        return;
+      }
+      if (data.orders) {
+        setOrders(data.orders);
+        if (isManual) {
+          showToast(`Queue refreshed (${data.orders.length} orders)`, 'success');
+        }
+      }
+    } catch {
+      if (isManual) {
+        showToast('Network error while refreshing queue', 'error');
+      }
     } finally {
       setLoading(false);
     }
@@ -94,11 +109,13 @@ export default function KitchenPanelPage() {
         </div>
 
         <button
-          onClick={loadQueue}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-[#E8DFD5] text-xs font-bold shadow-sm self-start sm:self-auto"
+          type="button"
+          onClick={() => loadQueue(true)}
+          disabled={loading}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-[#E8DFD5] text-xs font-bold shadow-sm self-start sm:self-auto cursor-pointer hover:bg-[#FAF7F2] active:scale-[0.98] transition disabled:opacity-60 disabled:cursor-not-allowed"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Refresh Queue</span>
+          <span>{loading ? 'Refreshing...' : 'Refresh Queue'}</span>
         </button>
       </div>
 

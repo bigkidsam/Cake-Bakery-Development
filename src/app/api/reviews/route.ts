@@ -22,7 +22,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const customer = await getCustomerSession();
-    const { productId, authorName, rating, comment } = await req.json();
+    const { productId, authorName, rating, comment, imageUrl } = await req.json();
 
     if (!productId || !rating || !comment?.trim()) {
       return NextResponse.json({ error: 'Product, rating, and review comment are required.' }, { status: 400 });
@@ -47,6 +47,7 @@ export async function POST(req: Request) {
         authorName: customer?.fullName || authorName?.trim() || 'Lucknow Customer',
         rating: Math.min(5, Math.max(1, Number(rating))),
         comment: comment.trim(),
+        imageUrl: typeof imageUrl === 'string' && imageUrl.trim() ? imageUrl.trim() : null,
         isVerified,
         isApproved: true,
       },

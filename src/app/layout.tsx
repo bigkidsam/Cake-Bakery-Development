@@ -1,16 +1,16 @@
 import type { Metadata } from 'next';
-import { Playfair_Display, DM_Sans } from 'next/font/google';
+import { Cormorant_Garamond, Plus_Jakarta_Sans } from 'next/font/google';
 import { CartProvider } from '@/context/CartContext';
 import { ToastProvider } from '@/components/ui/Toast';
 import './globals.css';
 
-const playfair = Playfair_Display({
+const cormorant = Cormorant_Garamond({
   subsets: ['latin'],
   variable: '--font-serif',
-  weight: ['600', '700', '800'],
+  weight: ['600', '700'],
 });
 
-const dmSans = DM_Sans({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
   variable: '--font-sans',
   weight: ['400', '500', '600', '700'],
@@ -31,8 +31,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${playfair.variable} ${dmSans.variable}`}>
-      <body className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#30251F] font-sans selection:bg-[#493329] selection:text-[#FAF7F2] antialiased">
+    <html lang="en" style={{ colorScheme: 'light' }} className={`${cormorant.variable} ${plusJakarta.variable}`}>
+      <body className="min-h-screen flex flex-col bg-[#FAFAFC] text-[#111111] font-sans selection:bg-[#111111] selection:text-white antialiased">
         <ToastProvider>
           <CartProvider>{children}</CartProvider>
         </ToastProvider>

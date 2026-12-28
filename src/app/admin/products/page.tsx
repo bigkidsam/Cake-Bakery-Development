@@ -241,7 +241,7 @@ export default function AdminProductsPage() {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          setSaveError(data.error || data.details || 'Failed to update cake.');
+          setSaveError(data.error || data.details || 'Failed to update product.');
           return;
         }
         setEditingProduct(null);
@@ -264,7 +264,7 @@ export default function AdminProductsPage() {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          setSaveError(data.error || data.details || 'Failed to create cake.');
+          setSaveError(data.error || data.details || 'Failed to create product.');
           return;
         }
         setIsAddModalOpen(false);
@@ -272,14 +272,14 @@ export default function AdminProductsPage() {
       }
     } catch (err: any) {
       console.error('Save failed:', err);
-      setSaveError(err?.message || 'Network error while saving cake.');
+      setSaveError(err?.message || 'Network error while saving product.');
     } finally {
       setSaving(false);
     }
   };
 
   const handleDeleteProduct = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this cake from the catalog?')) return;
+    if (!confirm('Are you sure you want to delete this product from the catalog?')) return;
     try {
       const res = await fetch(`/api/products/${id}`, { method: 'DELETE' });
       if (res.ok) fetchProducts();
@@ -308,10 +308,10 @@ export default function AdminProductsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold font-serif text-slate-900">
-            Cakes &amp; Pricing Management
+            Products &amp; Pricing Management
           </h1>
           <p className="text-xs text-slate-600">
-            Tactile iOS toggles for stock availability, weight pricing, and edible photo configuration
+            Manage cakes, pastries, patties, cupcakes, and jar desserts with stock toggles &amp; variant pricing
           </p>
         </div>
 
@@ -321,7 +321,7 @@ export default function AdminProductsPage() {
           className="inline-flex items-center gap-2 bg-bakery-600 hover:bg-bakery-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-md self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          <span>Add New Cake</span>
+          <span>Add New Product</span>
         </motion.button>
       </div>
 
@@ -331,7 +331,7 @@ export default function AdminProductsPage() {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[10px]">
               <tr>
-                <th className="py-3 px-4">Cake</th>
+                <th className="py-3 px-4">Product</th>
                 <th className="py-3 px-4">Category</th>
                 <th className="py-3 px-4">Weights &amp; Prices</th>
                 <th className="py-3 px-4">In-Stock Toggle</th>
@@ -436,14 +436,14 @@ export default function AdminProductsPage() {
                         <button
                           onClick={() => openEditModal(cake)}
                           className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-bakery-600 hover:bg-slate-100"
-                          title="Edit cake and prices"
+                          title="Edit product and prices"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleDeleteProduct(cake.id)}
                           className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-red-600 hover:bg-red-50"
-                          title="Delete cake"
+                          title="Delete product"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -463,7 +463,7 @@ export default function AdminProductsPage() {
           <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="text-base font-bold text-slate-900 font-serif">
-                {editingProduct ? 'Edit Cake Details & Prices' : 'Add New Pure Veg Cake'}
+                {editingProduct ? 'Edit Product Details & Prices' : 'Add New Pure Veg Product'}
               </h3>
               <button
                 onClick={() => {
@@ -479,14 +479,14 @@ export default function AdminProductsPage() {
             <form onSubmit={handleSaveProduct} className="space-y-4">
               <div>
                 <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                  Cake Name *
+                  Product Name *
                 </label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Belgian Dark Chocolate Truffle"
+                  placeholder="e.g. Belgian Truffle Cake, Pineapple Pastry, Veg Paneer Patties"
                   className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-bakery-500 focus:outline-none"
                 />
               </div>
@@ -502,11 +502,18 @@ export default function AdminProductsPage() {
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-medium"
                   >
                     <option value="bestseller">Bestseller</option>
-                    <option value="birthday">Birthday Special</option>
-                    <option value="cheesecake">Cheesecake</option>
+                    <option value="birthday">Birthday Cake</option>
+                    <option value="anniversary">Anniversary Cake</option>
+                    <option value="wedding">Wedding Cake</option>
                     <option value="bento">Bento Mini Cake</option>
-                    <option value="anniversary">Anniversary</option>
+                    <option value="cheesecake">Cheesecake</option>
                     <option value="photo-cake">Edible Photo Cake</option>
+                    <option value="pastry">Pastry</option>
+                    <option value="patties">Patties &amp; Savoury Puffs</option>
+                    <option value="cupcake">Cupcakes</option>
+                    <option value="jar">Jar Cakes</option>
+                    <option value="brownies">Brownies &amp; Cookies</option>
+                    <option value="hamper">Gift Hampers</option>
                   </select>
                 </div>
 
@@ -523,7 +530,7 @@ export default function AdminProductsPage() {
                         : 'bg-slate-100 border-slate-200 text-slate-600'
                     }`}
                   >
-                    {isPhotoCake ? '✓ Photo Print Allowed' : 'Standard Cake'}
+                    {isPhotoCake ? '✓ Photo Print Allowed' : 'Standard Product'}
                   </button>
                 </div>
               </div>
@@ -531,7 +538,7 @@ export default function AdminProductsPage() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-[11px] font-bold text-slate-700 block">
-                    Cake Image (Upload from Device or Paste URL) *
+                    Product Image (Upload from Device or Paste URL) *
                   </label>
                   <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-bakery-50 hover:bg-bakery-100 border border-bakery-200 text-bakery-700 text-[11px] font-bold cursor-pointer transition">
                     <Upload className="w-3.5 h-3.5" />
@@ -551,7 +558,7 @@ export default function AdminProductsPage() {
                     <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
                       <Image
                         src={imageUrl}
-                        alt="Cake preview"
+                        alt="Product preview"
                         fill
                         className="object-cover"
                         unoptimized
@@ -817,7 +824,7 @@ export default function AdminProductsPage() {
                   disabled={saving}
                   className="bg-bakery-600 hover:bg-bakery-700 disabled:opacity-50 text-white px-5 py-2 rounded-xl text-xs font-bold"
                 >
-                  {saving ? 'Saving...' : 'Save Cake'}
+                  {saving ? 'Saving...' : 'Save Product'}
                 </button>
               </div>
             </form>

@@ -4,10 +4,12 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { motion, AnimatePresence } from 'framer-motion';
 import AppShell from '@/components/AppShell';
 import CakeCustomizerModal, { Product, AddonItem } from '@/components/CakeCustomizerModal';
 import BakingChefAnimation from '@/components/ui/BakingChefAnimation';
 import CakeLoader from '@/components/ui/CakeLoader';
+import LivePatisserieCharacter from '@/components/ui/LivePatisserieCharacter';
 import {
   ShopBagIcon,
   StudioStoreIcon,
@@ -22,6 +24,7 @@ import { Skeleton } from '@/components/ui/Primitives';
 import { useToast } from '@/components/ui/Toast';
 import { useCart } from '@/context/CartContext';
 import { formatPrice } from '@/lib/utils';
+import { STORE_CATEGORIES } from '@/lib/categories';
 import {
   Search,
   Sparkles,
@@ -59,6 +62,20 @@ export default function HomePage() {
   const [customizingProduct, setCustomizingProduct] = useState<Product | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchMode, setSearchMode] = useState<'cakes' | 'occasions'>('cakes');
+  const [quoteIdx, setQuoteIdx] = useState(0);
+
+  const kitchenDialogues = [
+    'Every celebration deserves butter, time & zero shortcuts — baked 100% eggless, never frozen.',
+    'From Belgian couverture ganache to fresh cream — whisked to order every 3 hours.',
+    'Handcrafted in small batches at Gomti Nagar, delivered chilled & celebration-ready.',
+  ];
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setQuoteIdx((prev) => (prev + 1) % kitchenDialogues.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, []);
   const [showPromoBanner, setShowPromoBanner] = useState(true);
   const [openAccordion, setOpenAccordion] = useState<string | null>('order');
   const [tourOpen, setTourOpen] = useState(false);
@@ -148,12 +165,12 @@ export default function HomePage() {
   };
 
   const occasions = [
-    { name: 'Birthday', badge: 'Hot', img: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400&q=80' },
-    { name: 'Anniversary', badge: 'Top', img: 'https://images.unsplash.com/photo-1616541823729-00fe0aacd32c?w=400&q=80' },
-    { name: 'Wedding', badge: 'Custom', img: 'https://images.unsplash.com/photo-1535254973040-607b474cb50d?w=400&q=80' },
-    { name: 'Baby Shower', img: 'https://images.unsplash.com/photo-1519869325930-281384150729?w=400&q=80' },
-    { name: 'Congratulations', img: 'https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?w=400&q=80' },
-    { name: 'Festive', badge: 'New', img: 'https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?w=400&q=80' },
+    { name: 'Birthday', subtitle: 'Party Showstoppers', badge: 'Hot', img: 'https://images.unsplash.com/photo-1558301211-0d8c8ddee6ec?w=500&q=80' },
+    { name: 'Anniversary', subtitle: 'Romantic Tiers', badge: 'Top', img: 'https://images.unsplash.com/photo-1616541823729-00fe0aacd32c?w=500&q=80' },
+    { name: 'Wedding', subtitle: 'Bespoke Multi-Tier', badge: 'Custom', img: 'https://images.unsplash.com/photo-1519340333755-56e9c1d04579?w=500&q=80' },
+    { name: 'Baby Shower', subtitle: 'Pastel Delights', img: 'https://images.unsplash.com/photo-1519869325930-281384150729?w=500&q=80' },
+    { name: 'Congratulations', subtitle: 'Sweet Milestones', img: 'https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?w=500&q=80' },
+    { name: 'Festive', subtitle: 'Celebration Boxes', badge: 'New', img: 'https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?w=500&q=80' },
   ];
 
   return (
@@ -326,11 +343,13 @@ export default function HomePage() {
                   priority
                   unoptimized
                 />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent p-5 text-white">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-white/80">
+                <div className="absolute inset-x-3 bottom-3 rounded-2xl bg-[#111111]/80 backdrop-blur-md border border-white/15 px-4 py-3.5 text-white shadow-lg">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-[#F9B4CE]">
                     Lucknow&apos;s Pure Veg Patisserie
                   </p>
-                  <p className="text-lg font-bold font-serif">Every Celebration Deserves Something Sweet</p>
+                  <p className="text-base sm:text-lg font-bold font-serif leading-snug mt-0.5">
+                    Every Celebration Deserves Something Sweet
+                  </p>
                 </div>
               </div>
             </div>
@@ -417,37 +436,34 @@ export default function HomePage() {
             </Link>
           </div>
 
-          {/* Shop by Occasion Circular/Rounded Row */}
+          {/* Zomato-style Horizontal Category Strip */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-base sm:text-lg font-bold text-[#111111]">Shop by Occasion</h2>
+              <h2 className="text-base sm:text-lg font-bold text-[#111111]">Explore by Category</h2>
               <Link href="/shop" className="text-xs font-semibold text-neutral-600 hover:text-[#111111] flex items-center gap-1">
                 <span>View all</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </div>
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
-              {occasions.map((occ) => (
+            <div className="flex items-start gap-4 sm:gap-5 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+              {STORE_CATEGORIES.map((cat) => (
                 <Link
-                  key={occ.name}
-                  href={`/shop?occasion=${encodeURIComponent(occ.name)}`}
-                  className="relative bg-white rounded-2xl p-2.5 border border-neutral-200/80 hover:border-neutral-400 transition-all text-center space-y-2 group"
+                  key={cat.id}
+                  href={`/shop?category=${encodeURIComponent(cat.id)}`}
+                  className="flex flex-col items-center gap-2 shrink-0 w-[76px] sm:w-[88px] group"
                 >
-                  <div className="relative aspect-square rounded-full overflow-hidden bg-neutral-100 mx-auto">
+                  <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden bg-white border border-neutral-200/80 shadow-sm group-hover:border-[#111111] group-hover:shadow-md transition-all">
                     <Image
-                      src={occ.img}
-                      alt={occ.name}
+                      src={cat.img}
+                      alt={cat.label}
                       fill
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
+                      className="object-cover group-hover:scale-105 transition-transform duration-300"
                       unoptimized
                     />
                   </div>
-                  {occ.badge && (
-                    <span className="absolute top-2 right-2 bg-[#F9B4CE] text-[#111111] text-[10px] font-bold px-1.5 py-0.5 rounded-md shadow-sm">
-                      {occ.badge}
-                    </span>
-                  )}
-                  <p className="text-[11px] sm:text-xs font-semibold text-[#111111] truncate">{occ.name}</p>
+                  <span className="text-[11px] sm:text-xs font-semibold text-[#111111] text-center leading-tight line-clamp-2">
+                    {cat.shortLabel}
+                  </span>
                 </Link>
               ))}
             </div>
@@ -523,6 +539,138 @@ export default function HomePage() {
               </div>
             </div>
           </div>
+
+          {/* Shop by Occasion Full-Bleed Editorial Tiles */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base sm:text-lg font-bold text-[#111111]">Shop by Occasion</h2>
+              <Link href="/shop" className="text-xs font-semibold text-neutral-600 hover:text-[#111111] flex items-center gap-1">
+                <span>View all</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              {occasions.map((occ) => (
+                <Link
+                  key={occ.name}
+                  href={`/shop?occasion=${encodeURIComponent(occ.name)}`}
+                  className="relative h-44 sm:h-48 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all group"
+                >
+                  <Image
+                    src={occ.img}
+                    alt={occ.name}
+                    fill
+                    className="object-cover group-hover:scale-105 transition-transform duration-500"
+                    unoptimized
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/5" />
+                  {occ.badge && (
+                    <span className="absolute top-2.5 left-2.5 bg-[#F9B4CE] text-[#111111] text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">
+                      {occ.badge}
+                    </span>
+                  )}
+                  <div className="absolute bottom-3 left-3 right-3 text-white">
+                    <p className="text-sm font-bold leading-tight">{occ.name}</p>
+                    <p className="text-[11px] text-white/80 truncate mt-0.5">{occ.subtitle}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* Live Animated Editorial Dialogue Barrier */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.55, ease: 'easeOut' }}
+            className="relative overflow-hidden rounded-3xl p-[1.5px] bg-gradient-to-r from-[#6EE7B7] via-[#E6C994] to-[#34D399] shadow-lg"
+          >
+            <div className="relative overflow-hidden rounded-[22.5px] bg-gradient-to-br from-[#0F2922] via-[#173D32] to-[#0B1F1A] px-5 py-6 sm:px-8 sm:py-7 text-white">
+              {/* Ambient glowing orbs */}
+              <motion.div
+                aria-hidden="true"
+                animate={{ scale: [1, 1.18, 1], opacity: [0.22, 0.42, 0.22] }}
+                transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+                className="pointer-events-none absolute -left-10 -top-12 w-48 h-48 rounded-full bg-emerald-400/25 blur-3xl"
+              />
+              <motion.div
+                aria-hidden="true"
+                animate={{ scale: [1.1, 0.95, 1.1], opacity: [0.2, 0.38, 0.2] }}
+                transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+                className="pointer-events-none absolute -right-10 -bottom-12 w-56 h-56 rounded-full bg-[#E6C994]/25 blur-3xl"
+              />
+
+              {/* Subtle live shimmer sweep */}
+              <motion.div
+                aria-hidden="true"
+                animate={{ x: ['-120%', '240%'] }}
+                transition={{ duration: 4.5, repeat: Infinity, repeatDelay: 3, ease: 'easeInOut' }}
+                className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/10 to-transparent skew-x-[-20deg]"
+              />
+
+              <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div className="flex items-center gap-4 sm:gap-5">
+                  {/* Glowing Live Patisserie Character Medallion */}
+                  <motion.div
+                    animate={{ y: [0, -4, 0] }}
+                    transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+                    className="shrink-0 rounded-2xl bg-gradient-to-br from-white/15 to-white/5 backdrop-blur-md border border-emerald-200/30 p-1.5 shadow-xl"
+                  >
+                    <LivePatisserieCharacter characterIndex={quoteIdx} />
+                  </motion.div>
+
+                  <div className="space-y-1.5 min-h-[64px] flex flex-col justify-center">
+                    <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#A7F3D0]">
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                      </span>
+                      <span>Anvika Kitchen Promise</span>
+                      <Sparkles className="w-3 h-3 text-[#E6C994] animate-pulse" />
+                    </div>
+
+                    <AnimatePresence mode="wait">
+                      <motion.p
+                        key={quoteIdx}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.4, ease: 'easeOut' }}
+                        className="font-serif text-base sm:text-xl font-semibold text-[#FFFDF9] leading-snug max-w-2xl"
+                      >
+                        &ldquo;{kitchenDialogues[quoteIdx]}&rdquo;
+                      </motion.p>
+                    </AnimatePresence>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {[
+                    { label: '100% Eggless', delay: 0 },
+                    { label: '3-Hr Fresh Prep', delay: 0.35 },
+                    { label: 'Zero Preservatives', delay: 0.7 },
+                  ].map((tag) => (
+                    <motion.span
+                      key={tag.label}
+                      animate={{ y: [0, -3, 0] }}
+                      transition={{ duration: 2.6, delay: tag.delay, repeat: Infinity, ease: 'easeInOut' }}
+                      className="px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-sm border border-emerald-200/25 text-[11px] font-semibold text-white/95 shadow-sm"
+                    >
+                      {tag.label}
+                    </motion.span>
+                  ))}
+                  <Link
+                    href="/custom-cakes"
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-[#A7F3D0] to-[#E6C994] text-[#0B1F1A] text-[11px] font-bold shadow-md hover:brightness-105 transition-all active:scale-95"
+                  >
+                    <span>Custom Studio</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </motion.div>
 
           {/* Signature Collection */}
           {signatureCollection.length > 0 && (

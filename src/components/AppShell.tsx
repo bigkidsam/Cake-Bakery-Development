@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import Image from 'next/image';
 import { X } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -54,15 +53,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         >
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="relative w-8 h-8 rounded-full overflow-hidden ring-2 ring-white shadow-sm shrink-0">
-                <Image
-                  src="/images/hero-cake.jpg"
-                  alt="Freshly baked cake"
-                  fill
-                  className="object-cover"
-                  unoptimized
-                />
-              </div>
               <span className="inline-flex items-center gap-1.5 bg-[#111111] text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#4ADE80] animate-pulse" />
                 <span>Live Slots</span>

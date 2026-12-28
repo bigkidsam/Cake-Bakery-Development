@@ -1,5 +1,5 @@
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -270,6 +270,7 @@ model Review {
   authorName String
   rating     Int
   comment    String
+  imageUrl   String?
   isVerified Boolean       @default(false)
   isApproved Boolean       @default(true)
   createdAt  DateTime      @default(now())

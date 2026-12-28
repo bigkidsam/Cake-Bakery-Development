@@ -24,14 +24,11 @@ export async function PUT(
         ...(description !== undefined && { description }),
         ...(imageUrl && { imageUrl }),
         ...(galleryJson !== undefined && { galleryJson }),
+        ...(ingredientsJson !== undefined && { ingredientsJson: ingredientsJson ?? null }),
         ...(isPhotoCake !== undefined && { isPhotoCake: Boolean(isPhotoCake) }),
         ...(isActive !== undefined && { isActive: Boolean(isActive) }),
       },
     });
-
-    if (ingredientsJson !== undefined) {
-      await prisma.$executeRaw`UPDATE Product SET ingredientsJson = ${ingredientsJson ?? null} WHERE id = ${params.id}`;
-    }
 
     // If variants were supplied, update or recreate them
     if (variants && Array.isArray(variants)) {

@@ -16,17 +16,7 @@ export async function GET(req: Request) {
       orderBy: [{ isBestseller: 'desc' }, { createdAt: 'desc' }],
     });
 
-    const rawIngredients = await prisma.$queryRaw<
-      Array<{ id: string; ingredientsJson: string | null }>
-    >`SELECT id, ingredientsJson FROM Product`;
-    const ingMap = new Map(rawIngredients.map((r) => [r.id, r.ingredientsJson]));
-
-    const enrichedProducts = products.map((p) => ({
-      ...p,
-      ingredientsJson: (p as { ingredientsJson?: string | null }).ingredientsJson ?? ingMap.get(p.id) ?? null,
-    }));
-
-    return NextResponse.json({ products: enrichedProducts });
+    return NextResponse.json({ products });
   } catch (error: any) {
     return NextResponse.json(
       { error: 'Failed to fetch products', details: error.message },
@@ -81,6 +71,7 @@ export async function POST(req: Request) {
         description: description || '',
         imageUrl,
         galleryJson: galleryJson ?? null,
+        ingredientsJson: ingredientsJson ?? null,
         flavorsJson: flavorsJson || JSON.stringify(['Belgian Chocolate', 'Vanilla Cream']),
         prepTimeHours: Number(prepTimeHours || 3),
         isBestseller: Boolean(isBestseller),
@@ -96,14 +87,7 @@ export async function POST(req: Request) {
       include: { variants: true },
     });
 
-    if (ingredientsJson !== undefined) {
-      await prisma.$executeRaw`UPDATE Product SET ingredientsJson = ${ingredientsJson ?? null} WHERE id = ${newProduct.id}`;
-    }
-
-    return NextResponse.json(
-      { product: { ...newProduct, ingredientsJson: ingredientsJson ?? null } },
-      { status: 201 }
-    );
+    return NextResponse.json({ product: newProduct }, { status: 201 });
   } catch (error: any) {
     return NextResponse.json(
       { error: 'Failed to create product', details: error.message },

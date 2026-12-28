@@ -2,7 +2,37 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAdminSession } from '@/lib/auth';
 
-export async function GET() {
+export async function GET(req: Request) {
+  const { searchParams } = new URL(req.url);
+  const activeOnly = searchParams.get('active') === 'true';
+
+  if (activeOnly) {
+    const now = new Date();
+    const allActive = await prisma.coupon.findMany({
+      where: {
+        isActive: true,
+        startDate: { lte: now },
+        OR: [{ expiryDate: null }, { expiryDate: { gte: now } }],
+      },
+      orderBy: { startDate: 'desc' },
+      select: {
+        id: true,
+        code: true,
+        discountType: true,
+        discountValue: true,
+        minCartValue: true,
+        maxDiscount: true,
+        expiryDate: true,
+        usageLimit: true,
+        usedCount: true,
+      },
+    });
+    const coupons = allActive
+      .filter((c) => c.usedCount < c.usageLimit)
+      .map(({ usageLimit: _ul, usedCount: _uc, ...pub }) => pub);
+    return NextResponse.json({ coupons });
+  }
+
   const coupons = await prisma.coupon.findMany({
     orderBy: { startDate: 'desc' },
   });

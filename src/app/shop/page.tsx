@@ -10,10 +10,12 @@ import { Skeleton, EmptyState, ShopFeedSkeleton } from '@/components/ui/Primitiv
 import { useToast } from '@/components/ui/Toast';
 import { useCart } from '@/context/CartContext';
 import { formatPrice } from '@/lib/utils';
-import { Search, Heart, SlidersHorizontal, Star, X, Plus, Cake, Check, ChevronDown, Truck, Store, Zap } from 'lucide-react';
+import { Search, Heart, SlidersHorizontal, Star, X, Plus, Cake, Check, ChevronDown, Truck, Store, Zap, Sparkles, ChevronRight, Tag } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import PriceRangeSlider from '@/components/ui/PriceRangeSlider';
 import CakeLoader from '@/components/ui/CakeLoader';
 import { CakeColorPicker } from '@/components/ui/CakeColorPicker';
+import { STORE_CATEGORIES } from '@/lib/categories';
 
 const CAKE_COLORS = [
   { id: 'pink', label: 'Pink', hex: '#DF9FA8', keywords: ['pink', 'blush', 'rose', 'strawberry', 'unicorn', 'butterfly'] },
@@ -44,7 +46,97 @@ function ShopContent() {
   const [bestsellerOnly, setBestsellerOnly] = useState(false);
   const [photoCakeOnly, setPhotoCakeOnly] = useState(false);
   const [egglessOnly, setEgglessOnly] = useState(true);
+  interface PublicCoupon {
+    id: string;
+    code: string;
+    discountType: string;
+    discountValue: number;
+    minCartValue: number;
+    maxDiscount: number | null;
+    expiryDate: string | null;
+  }
+
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
+  const [activeCoupons, setActiveCoupons] = useState<PublicCoupon[]>([]);
+  const [adIdx, setAdIdx] = useState(0);
+
+  const COUPON_THEMES = [
+    {
+      bg: 'from-[#4D081D] via-[#75102E] to-[#2B0612]',
+      accent: 'from-[#F9B4CE] to-[#E6B89C]',
+      img: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=700&q=85',
+    },
+    {
+      bg: 'from-[#3B173E] via-[#602166] to-[#240B26]',
+      accent: 'from-[#F5D0FE] to-[#F9A8D4]',
+      img: 'https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?w=700&q=85',
+    },
+  ];
+
+  const couponAds = activeCoupons.map((c, idx) => {
+    const theme = COUPON_THEMES[idx % COUPON_THEMES.length];
+    const discountLabel =
+      c.discountType === 'PERCENTAGE'
+        ? `Flat ${c.discountValue}% OFF on Your Order`
+        : `Flat ₹${c.discountValue} OFF on Your Order`;
+    const parts = [`Use code ${c.code} at checkout`];
+    if (c.minCartValue > 0) parts.push(`Min order ₹${c.minCartValue}`);
+    if (c.maxDiscount) parts.push(`Up to ₹${c.maxDiscount} off`);
+    if (c.expiryDate) {
+      parts.push(
+        `Valid till ${new Date(c.expiryDate).toLocaleDateString('en-IN', {
+          day: 'numeric',
+          month: 'short',
+        })}`
+      );
+    }
+
+    return {
+      badge: `OFFER CODE • ${c.code}`,
+      title: discountLabel,
+      subtitle: parts.join(' • '),
+      cta: `Copy ${c.code}`,
+      actionType: 'coupon' as const,
+      coupon: c.code,
+      bg: theme.bg,
+      accent: theme.accent,
+      img: theme.img,
+    };
+  });
+
+  const staticAds = [
+    {
+      badge: 'CUSTOM STUDIO',
+      title: 'Print Any Photo or Design Your Tiered Cake',
+      subtitle: '100% Pure Veg & Eggless • Choose flavors, themes & personal messages in 9 steps',
+      cta: 'Design Now',
+      actionType: 'link' as const,
+      href: '/custom-cakes',
+      bg: 'from-[#0F2922] via-[#173D32] to-[#0B1F1A]',
+      accent: 'from-[#A7F3D0] to-[#E6C994]',
+      img: 'https://images.unsplash.com/photo-1535254973040-607b474cb50d?w=700&q=85',
+    },
+    {
+      badge: 'FRESH BAKERY DROPS',
+      title: 'Warm Pastries, Patties & Jar Cakes in 3 Hrs',
+      subtitle: 'Small-batch artisanal bakes whisked fresh daily at our Gomti Nagar kitchen',
+      cta: 'Browse Pastries',
+      actionType: 'category' as const,
+      categoryId: 'pastry',
+      bg: 'from-[#2D1E17] via-[#493329] to-[#1F140F]',
+      accent: 'from-[#FDE68A] to-[#F59E0B]',
+      img: 'https://images.unsplash.com/photo-1550617931-e17a7b70dce2?w=700&q=85',
+    },
+  ];
+
+  const shopAds = [...couponAds, ...staticAds];
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setAdIdx((prev) => (prev + 1) % shopAds.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [shopAds.length]);
   const [colorOpen, setColorOpen] = useState(true);
   const [drawerSection, setDrawerSection] = useState<'sort' | 'color' | 'price' | 'details' | null>('sort');
   const [searchQuery, setSearchQuery] = useState('');
@@ -57,10 +149,12 @@ function ShopContent() {
     Promise.all([
       fetch('/api/products').then((r) => r.json()),
       fetch('/api/addons').then((r) => r.json()),
+      fetch('/api/coupons?active=true', { cache: 'no-store' }).then((r) => r.json()),
     ])
-      .then(([pData, aData]) => {
+      .then(([pData, aData, cData]) => {
         if (pData.products) setProducts(pData.products);
         if (aData.addons) setAddons(aData.addons);
+        if (Array.isArray(cData.coupons)) setActiveCoupons(cData.coupons);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -118,7 +212,11 @@ function ShopContent() {
 
   const filtered = products
     .filter((p) => {
-      const catOk = category === 'all' || p.category === category;
+      const catOk =
+        category === 'all' ||
+        (category === 'bestseller'
+          ? p.category === 'bestseller' || Boolean(p.isBestseller)
+          : p.category === category);
       const occOk = occasion === 'all' || (p.occasion || '').toLowerCase() === occasion.toLowerCase();
       const flavOk = flavor === 'all' || (p.flavorsJson || '').toLowerCase().includes(flavor.toLowerCase());
       const weightOk = weight === 'all' || p.variants.some((v) => v.weightLabel.toLowerCase().includes(weight.toLowerCase()));
@@ -183,8 +281,13 @@ function ShopContent() {
           <option value="birthday">Birthday Cakes</option>
           <option value="anniversary">Anniversary Cakes</option>
           <option value="bento">Bento Cakes</option>
+          <option value="cheesecake">Cheesecakes</option>
+          <option value="pastry">Pastries</option>
+          <option value="patties">Patties &amp; Puffs</option>
           <option value="jar">Jar Cakes</option>
           <option value="cupcake">Cupcakes</option>
+          <option value="brownies">Brownies &amp; Cookies</option>
+          <option value="hamper">Gift Hampers</option>
           <option value="wedding">Wedding Cakes</option>
           <option value="photo-cake">Photo Cakes</option>
         </select>
@@ -394,6 +497,97 @@ function ShopContent() {
         </div>
       </div>
 
+      {/* Rotating Cake Advertisement Banner */}
+      <div className="relative rounded-3xl overflow-hidden shadow-md">
+        <AnimatePresence mode="wait">
+          {(() => {
+            const safeIdx = adIdx % shopAds.length;
+            const ad = shopAds[safeIdx];
+            return (
+              <motion.div
+                key={`${safeIdx}-${ad.badge}`}
+                initial={{ opacity: 0.4, scale: 0.99 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0.4 }}
+                transition={{ duration: 0.35 }}
+                className={`relative bg-gradient-to-r ${ad.bg} text-white grid grid-cols-12 items-center min-h-[150px] sm:min-h-[176px]`}
+              >
+                <div className="col-span-8 sm:col-span-7 p-5 sm:p-7 space-y-2 relative z-10">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest bg-white/15 backdrop-blur-sm px-2.5 py-0.5 rounded-full">
+                    <Sparkles className="w-3 h-3 text-amber-300" />
+                    <span>{ad.badge}</span>
+                  </span>
+                  <h2 className="font-serif text-lg sm:text-2xl font-bold leading-snug">
+                    {ad.title}
+                  </h2>
+                  <p className="text-[11px] sm:text-xs text-white/85 max-w-lg leading-relaxed">
+                    {ad.subtitle}
+                  </p>
+                  <div className="pt-1 flex items-center gap-3">
+                    {ad.actionType === 'coupon' ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(ad.coupon);
+                          showToast(`Coupon ${ad.coupon} copied! Apply at checkout.`, 'success');
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-gradient-to-r ${ad.accent} text-[#111111] text-xs font-bold shadow-sm hover:brightness-105 active:scale-95 transition cursor-pointer`}
+                      >
+                        <Tag className="w-3.5 h-3.5" />
+                        <span>{ad.cta}</span>
+                      </button>
+                    ) : ad.actionType === 'link' ? (
+                      <Link
+                        href={ad.href}
+                        className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-gradient-to-r ${ad.accent} text-[#111111] text-xs font-bold shadow-sm hover:brightness-105 active:scale-95 transition`}
+                      >
+                        <span>{ad.cta}</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setCategory(ad.categoryId)}
+                        className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-gradient-to-r ${ad.accent} text-[#111111] text-xs font-bold shadow-sm hover:brightness-105 active:scale-95 transition cursor-pointer`}
+                      >
+                        <span>{ad.cta}</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="col-span-4 sm:col-span-5 relative h-full min-h-[150px] sm:min-h-[176px]">
+                  <Image
+                    src={ad.img}
+                    alt={ad.title}
+                    fill
+                    className="object-cover"
+                    unoptimized
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/15 to-transparent" />
+                </div>
+              </motion.div>
+            );
+          })()}
+        </AnimatePresence>
+
+        {/* Slide Dots */}
+        <div className="absolute bottom-2.5 right-4 z-20 flex items-center gap-1.5">
+          {shopAds.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              aria-label={`Show ad ${i + 1}`}
+              onClick={() => setAdIdx(i)}
+              className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                i === adIdx ? 'w-5 bg-white' : 'w-1.5 bg-white/50 hover:bg-white/80'
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+
       {/* Klarna-style Underline Tabs + Scrollable Category Pill Tabs */}
       <div className="space-y-3">
         <div className="flex items-center gap-6 border-b border-neutral-200">
@@ -441,15 +635,14 @@ function ShopContent() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="flex items-start gap-4 sm:gap-5 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
           {[
-            { id: 'all', label: 'Popular' },
-            { id: 'birthday', label: 'Birthday' },
-            { id: 'anniversary', label: 'Anniversary' },
-            { id: 'bento', label: 'Bento' },
-            { id: 'wedding', label: 'Wedding' },
-            { id: 'cupcake', label: 'Cupcakes' },
-            { id: 'jar', label: 'Jar Cakes' },
+            {
+              id: 'all',
+              shortLabel: 'All Items',
+              img: 'https://images.unsplash.com/photo-1486427944299-d1955d23e34d?w=300&q=80',
+            },
+            ...STORE_CATEGORIES,
           ].map((pill) => {
             const active = category === pill.id;
             return (
@@ -457,13 +650,30 @@ function ShopContent() {
                 key={pill.id}
                 type="button"
                 onClick={() => setCategory(pill.id)}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold border transition-all whitespace-nowrap shrink-0 ${
-                  active
-                    ? 'bg-[#111111] text-white border-[#111111]'
-                    : 'bg-white text-[#111111] border-neutral-200 hover:border-neutral-300'
-                }`}
+                className="flex flex-col items-center gap-1.5 shrink-0 w-[72px] sm:w-[82px] group cursor-pointer"
               >
-                {pill.label}
+                <div
+                  className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden bg-white transition-all ${
+                    active
+                      ? 'ring-2 ring-[#111111] ring-offset-2 shadow-md'
+                      : 'border border-neutral-200 group-hover:border-neutral-400'
+                  }`}
+                >
+                  <Image
+                    src={pill.img}
+                    alt={pill.shortLabel}
+                    fill
+                    className="object-cover group-hover:scale-105 transition-transform duration-300"
+                    unoptimized
+                  />
+                </div>
+                <span
+                  className={`text-[11px] text-center leading-tight line-clamp-2 ${
+                    active ? 'font-bold text-[#111111]' : 'font-medium text-neutral-600 group-hover:text-[#111111]'
+                  }`}
+                >
+                  {pill.shortLabel}
+                </span>
               </button>
             );
           })}

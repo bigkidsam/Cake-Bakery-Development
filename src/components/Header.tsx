@@ -47,13 +47,13 @@ export default function Header() {
   return (
     <>
       <header
-        className={`sticky top-0 z-40 transition-all duration-300 border-b border-[#E8DFD5] ${
-          scrolled ? 'bg-[#FAF7F2]/95 backdrop-blur-md shadow-sm' : 'bg-[#FAF7F2]'
+        className={`sticky top-0 z-40 transition-all duration-300 border-b border-neutral-200/80 ${
+          scrolled ? 'bg-white/95 backdrop-blur-md shadow-sm' : 'bg-[#FAFAFC]'
         }`}
       >
         {/* Compact Announcement Bar */}
         {!scrolled && (
-          <div className="bg-[#493329] text-[#FAF7F2] text-[11px] py-1.5 px-4 text-center font-medium flex items-center justify-center gap-2">
+          <div className="bg-[#111111] text-white text-[11px] py-1.5 px-4 text-center font-medium flex items-center justify-center gap-2">
             <span className="veg-indicator bg-white">
               <span className="veg-indicator-dot" />
             </span>
@@ -75,47 +75,52 @@ export default function Header() {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open side navigation"
-              className="p-2 rounded-xl text-[#30251F] hover:bg-[#F0E9DF] transition-colors"
+              className="p-2 rounded-full bg-white border border-neutral-200/80 text-[#111111] hover:bg-neutral-100 shadow-sm transition-colors"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-4 h-4" />
             </button>
 
-            <Link href="/" className="flex items-center gap-3 group shrink-0">
-            <div
-              className={`relative rounded-full overflow-hidden border border-[#C5A477]/60 bg-[#FAF7F2] shadow-sm group-hover:scale-105 transition-all duration-300 shrink-0 ${
-                scrolled ? 'w-10 h-10' : 'w-12 h-12'
-              }`}
-            >
-              <Image
-                src="/images/anvika-logo.jpg"
-                alt="Anvika Bakers — Home Baked Cakes"
-                fill
-                className="object-cover"
-                priority
-                unoptimized
-              />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xl sm:text-2xl font-bold tracking-tight text-[#30251F] font-serif">
-                  Anvika Bakers
-                </span>
-                <span className="veg-indicator bg-white" title="Certified 100% Pure Veg">
-                  <span className="veg-indicator-dot" />
-                </span>
+            <Link href="/" className="flex items-center gap-2.5 group shrink-0">
+              <div
+                className={`relative rounded-full overflow-hidden border border-neutral-200 bg-white shadow-sm group-hover:scale-105 transition-all duration-300 shrink-0 ${
+                  scrolled ? 'w-9 h-9' : 'w-11 h-11'
+                }`}
+              >
+                <Image
+                  src="/images/anvika-logo.jpg"
+                  alt="Anvika Bakers — Home Baked Cakes"
+                  fill
+                  className="object-cover"
+                  priority
+                  unoptimized
+                />
               </div>
-              {!scrolled && (
-                <p className="text-[11px] text-[#82756D] font-medium hidden sm:block">
-                  Gomti Nagar, Lucknow • Luxury Eggless Patisserie
-                </p>
-              )}
-            </div>
-          </Link>
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-lg sm:text-xl font-bold tracking-tight text-[#111111] font-serif whitespace-nowrap">
+                    Anvika Bakers
+                  </span>
+                  <span className="veg-indicator bg-white" title="Certified 100% Pure Veg">
+                    <span className="veg-indicator-dot" />
+                  </span>
+                </div>
+                {!scrolled && (
+                  <p className="text-[11px] text-neutral-500 font-medium hidden sm:block whitespace-nowrap">
+                    Gomti Nagar, Lucknow
+                  </p>
+                )}
+              </div>
+            </Link>
           </div>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-6 text-[13px] font-medium text-[#30251F]">
-            <Link href="/" className="hover:text-[#493329] transition-colors">
+          {/* Centered Pill Desktop Navigation */}
+          <nav className="hidden lg:flex items-center gap-1 bg-white border border-neutral-200/80 rounded-full px-2 py-1 shadow-sm text-xs font-semibold text-[#111111]">
+            <Link
+              href="/"
+              className={`px-3.5 py-1.5 rounded-full whitespace-nowrap transition-colors ${
+                pathname === '/' ? 'bg-[#111111] text-white' : 'hover:bg-neutral-100 text-neutral-700'
+              }`}
+            >
               Home
             </Link>
 
@@ -127,44 +132,69 @@ export default function Header() {
             >
               <Link
                 href="/shop"
-                className="inline-flex items-center gap-1 hover:text-[#493329] py-2 transition-colors"
+                className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full whitespace-nowrap transition-colors ${
+                  pathname.startsWith('/shop')
+                    ? 'bg-[#111111] text-white'
+                    : 'hover:bg-neutral-100 text-neutral-700'
+                }`}
               >
                 <span>Shop</span>
-                <ChevronDown className="w-3.5 h-3.5 text-[#82756D]" />
+                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
               </Link>
               {shopDropdownOpen && (
-                <div className="absolute left-0 top-full w-56 bg-white rounded-2xl border border-[#E8DFD5] shadow-xl p-2 space-y-0.5 z-50">
-                  {[
-                    { href: '/shop', label: 'Shop All Cakes' },
-                    { href: '/shop?category=birthday', label: 'Birthday Cakes' },
-                    { href: '/shop?category=anniversary', label: 'Anniversary Cakes' },
-                    { href: '/shop?category=bento', label: 'Bento Cakes' },
-                    { href: '/shop?category=jar', label: 'Jar Cakes' },
-                    { href: '/shop?category=cupcake', label: 'Cupcakes' },
-                    { href: '/shop?category=wedding', label: 'Wedding Cakes' },
-                    { href: '/shop?category=photo-cake', label: 'Edible Photo Cakes' },
-                  ].map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setShopDropdownOpen(false)}
-                      className="block px-3.5 py-2 rounded-xl text-xs font-medium text-[#30251F] hover:bg-[#FAF7F2] hover:text-[#493329]"
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
+                <div className="absolute left-0 top-full pt-1.5 w-56 z-50">
+                  <div className="bg-white rounded-2xl border border-neutral-200 shadow-xl p-2 space-y-0.5">
+                    {[
+                      { href: '/shop', label: 'Shop All Cakes' },
+                      { href: '/shop?category=birthday', label: 'Birthday Cakes' },
+                      { href: '/shop?category=anniversary', label: 'Anniversary Cakes' },
+                      { href: '/shop?category=bento', label: 'Bento Cakes' },
+                      { href: '/shop?category=jar', label: 'Jar Cakes' },
+                      { href: '/shop?category=cupcake', label: 'Cupcakes' },
+                      { href: '/shop?category=wedding', label: 'Wedding Cakes' },
+                      { href: '/shop?category=photo-cake', label: 'Edible Photo Cakes' },
+                    ].map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setShopDropdownOpen(false)}
+                        className="block px-3.5 py-2 rounded-xl text-xs font-medium text-[#111111] hover:bg-neutral-100"
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
 
-            <Link href="/custom-cakes" className="hover:text-[#493329] transition-colors inline-flex items-center gap-1">
-              <Sparkles className="w-3.5 h-3.5 text-[#C5A477]" />
-              <span>Custom Cake Studio</span>
+            <Link
+              href="/custom-cakes"
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full whitespace-nowrap transition-colors ${
+                pathname.startsWith('/custom-cakes')
+                  ? 'bg-[#111111] text-white'
+                  : 'hover:bg-neutral-100 text-neutral-700'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#EC4899]" />
+              <span>Custom Studio</span>
             </Link>
-            <Link href="/about" className="hover:text-[#493329] transition-colors">
+
+            <Link
+              href="/about"
+              className={`px-3.5 py-1.5 rounded-full whitespace-nowrap transition-colors ${
+                pathname === '/about' ? 'bg-[#111111] text-white' : 'hover:bg-neutral-100 text-neutral-700'
+              }`}
+            >
               About
             </Link>
-            <Link href="/contact" className="hover:text-[#493329] transition-colors">
+
+            <Link
+              href="/contact"
+              className={`px-3.5 py-1.5 rounded-full whitespace-nowrap transition-colors ${
+                pathname === '/contact' ? 'bg-[#111111] text-white' : 'hover:bg-neutral-100 text-neutral-700'
+              }`}
+            >
               Contact
             </Link>
           </nav>
@@ -172,25 +202,17 @@ export default function Header() {
           {/* Delivery Zone Pill */}
           <button
             onClick={() => setIsPincodeOpen(true)}
-            className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F0E9DF] border border-[#E8DFD5] text-[#30251F] text-xs font-medium hover:border-[#C5A477] transition-colors shrink-0"
+            className="hidden xl:flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-neutral-200/80 text-[#111111] text-xs font-semibold shadow-sm hover:border-neutral-300 transition-colors shrink-0 whitespace-nowrap"
           >
-            <MapPin className="w-3.5 h-3.5 text-[#493329]" />
-            <span className="max-w-[140px] truncate">{selectedZone || 'Lucknow Delivery'}</span>
+            <MapPin className="w-3.5 h-3.5 text-[#E11D48]" />
+            <span className="max-w-[130px] truncate">{selectedZone || 'Lucknow Delivery'}</span>
           </button>
 
           {/* Right Utility Icons */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5">
-            <Link
-              href="/shop"
-              className="p-2 rounded-full text-[#30251F] hover:bg-[#F0E9DF] transition-colors hidden sm:inline-flex"
-              aria-label="Search Cakes"
-            >
-              <Search className="w-4 h-4" />
-            </Link>
-
+          <div className="flex items-center gap-2 shrink-0">
             <Link
               href="/account?tab=wishlist"
-              className="p-2 rounded-full text-[#30251F] hover:bg-[#F0E9DF] transition-colors hidden sm:inline-flex"
+              className="w-9 h-9 rounded-full bg-white border border-neutral-200/80 text-[#111111] hover:bg-neutral-100 shadow-sm transition-colors hidden sm:inline-flex items-center justify-center"
               aria-label="Wishlist"
             >
               <Heart className="w-4 h-4" />
@@ -198,7 +220,7 @@ export default function Header() {
 
             <Link
               href={customer ? '/account' : '/login'}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#30251F] hover:bg-[#F0E9DF] px-2.5 py-2 rounded-full transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#111111] bg-white border border-neutral-200/80 hover:bg-neutral-100 px-3 py-2 rounded-full shadow-sm transition-colors whitespace-nowrap"
             >
               <User className="w-4 h-4" />
               <span className="hidden sm:inline">
@@ -208,13 +230,13 @@ export default function Header() {
 
             <button
               onClick={() => setIsCartOpen(true)}
-              className="relative flex items-center gap-2 bg-[#493329] hover:bg-[#30251F] text-[#FAF7F2] px-3.5 sm:px-4 py-2 rounded-full font-medium text-xs sm:text-sm shadow-sm transition-all"
+              className="relative flex items-center gap-2 bg-[#111111] hover:bg-black text-white px-3.5 sm:px-4 py-2 rounded-full font-medium text-xs sm:text-sm shadow-sm transition-all"
               aria-label="Shopping Cart"
             >
-              <ShoppingBag className="w-4 h-4 text-[#C5A477]" />
+              <ShoppingBag className="w-4 h-4 text-[#F9B4CE]" />
               <span className="hidden sm:inline">Bag</span>
               {cartCount > 0 && (
-                <span className="bg-[#D8A9A5] text-[#30251F] text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                <span className="bg-[#F9B4CE] text-[#111111] text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
                   {cartCount}
                 </span>
               )}
