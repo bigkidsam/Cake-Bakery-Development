@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getAdminSession, getCustomerSession } from '@/lib/auth';
 import { hasPermission, logAdminAudit } from '@/lib/rbac';
 import { sendWhatsAppNotification } from '@/lib/whatsapp';
+import { sendOrderDeliveredEmail } from '@/lib/email';
 
 export const dynamic = 'force-dynamic';
 
@@ -189,6 +190,27 @@ export async function PATCH(
         channel: 'WHATSAPP_CUSTOMER',
         templateName: `order_${orderStatus.toLowerCase()}`,
         messageText: `Hi ${updatedOrder.customerName}! Update from Anvika Bakers (Gomti Nagar): Your order #${updatedOrder.orderNumber} is now ${orderStatus.replace(/_/g, ' ')}.${riderInfo}`,
+      });
+    }
+
+    if (orderStatus === 'DELIVERED' && updatedOrder.customerEmail) {
+      await sendOrderDeliveredEmail({
+        orderNumber: updatedOrder.orderNumber,
+        customerName: updatedOrder.customerName,
+        customerEmail: updatedOrder.customerEmail,
+        address: updatedOrder.address,
+        locality: updatedOrder.locality,
+        pincode: updatedOrder.pincode,
+        slotDate: updatedOrder.slotDate,
+        slotWindow: updatedOrder.slotWindow,
+        subtotal: updatedOrder.subtotal,
+        deliveryCharge: updatedOrder.deliveryCharge,
+        discountAmount: updatedOrder.discountAmount,
+        couponCode: updatedOrder.couponCode,
+        totalAmount: updatedOrder.totalAmount,
+        paymentMethod: updatedOrder.paymentMethod,
+        paymentStatus: updatedOrder.paymentStatus,
+        items: updatedOrder.items,
       });
     }
 

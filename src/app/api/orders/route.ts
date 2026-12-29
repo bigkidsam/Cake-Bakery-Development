@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getAdminSession, getCustomerSession } from '@/lib/auth';
 import { sendWhatsAppNotification } from '@/lib/whatsapp';
 import { enforceRateLimit } from '@/lib/rate-limit';
+import { sendOrderReceiptEmail } from '@/lib/email';
 
 export async function GET(req: Request) {
   try {
@@ -244,6 +245,27 @@ export async function POST(req: Request) {
       templateName: 'new_bakery_order',
       messageText: `🎂 NEW ORDER #${order.orderNumber}\nCustomer: ${order.customerName} (${order.customerPhone})\nItems: ${itemsSummary}\nMessage: "${order.cakeMessage || 'None'}"\nSlot: ${order.slotDate} | ${order.slotWindow}\nAddress: ${order.address}, ${order.locality} - ${order.pincode}\nPayment: ${order.paymentMethod} (${order.paymentStatus})\nTotal: ₹${order.totalAmount}`,
     });
+
+    if (order.customerEmail) {
+      await sendOrderReceiptEmail({
+        orderNumber: order.orderNumber,
+        customerName: order.customerName,
+        customerEmail: order.customerEmail,
+        address: order.address,
+        locality: order.locality,
+        pincode: order.pincode,
+        slotDate: order.slotDate,
+        slotWindow: order.slotWindow,
+        subtotal: order.subtotal,
+        deliveryCharge: order.deliveryCharge,
+        discountAmount: order.discountAmount,
+        couponCode: order.couponCode,
+        totalAmount: order.totalAmount,
+        paymentMethod: order.paymentMethod,
+        paymentStatus: order.paymentStatus,
+        items: order.items,
+      });
+    }
 
     return NextResponse.json({ success: true, order }, { status: 201 });
   } catch (error: any) {
