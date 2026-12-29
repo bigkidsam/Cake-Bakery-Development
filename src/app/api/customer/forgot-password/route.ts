@@ -57,8 +57,11 @@ export async function POST(req: Request) {
     });
 
     const origin =
-      req.headers.get('origin') ||
       process.env.NEXT_PUBLIC_SITE_URL ||
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : null) ||
+      req.headers.get('origin') ||
       'https://cake-bakery-development-jbzi.vercel.app';
     const resetUrl = `${origin}/forgot-password?token=${token}`;
 
