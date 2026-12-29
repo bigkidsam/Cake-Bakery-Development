@@ -374,6 +374,24 @@ export default function CheckoutModal({
                   )}
                 </div>
               </div>
+
+              <div className="sm:col-span-2">
+                <label className="text-xs font-medium text-[#111111] block mb-1">
+                  Email address (for receipt &amp; delivery updates)
+                </label>
+                <div className="relative">
+                  <input
+                    type="email"
+                    value={customerEmail}
+                    onChange={(e) => setCustomerEmail(e.target.value)}
+                    placeholder="e.g. name@gmail.com"
+                    className="w-full h-11 px-3.5 pr-9 rounded-lg border border-neutral-300 focus:border-[#111111] text-sm text-[#111111] placeholder:text-neutral-400 focus:outline-none transition-colors"
+                  />
+                  {customerEmail.includes('@') && customerEmail.includes('.') && (
+                    <Check className="w-4 h-4 text-[#0F766E] stroke-[2.5] absolute right-3 top-1/2 -translate-y-1/2" />
+                  )}
+                </div>
+              </div>
             </div>
 
             {fulfillmentMode === 'pickup' ? (
