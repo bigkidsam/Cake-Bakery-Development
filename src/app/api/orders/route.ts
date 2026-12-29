@@ -151,10 +151,29 @@ export async function POST(req: Request) {
     const firstItem = items[0];
     const isCOD = paymentMethod === 'COD';
 
+    const requestedProductIds = items
+      .map((item: any) => item.productId)
+      .filter((id: unknown): id is string => typeof id === 'string' && id.length > 0);
+    const existingProducts =
+      requestedProductIds.length > 0
+        ? await prisma.product.findMany({
+            where: { id: { in: requestedProductIds } },
+            select: { id: true },
+          })
+        : [];
+    const validProductIds = new Set(existingProducts.map((p) => p.id));
+
+    const existingCustomer = customerSession?.id
+      ? await prisma.customerUser.findUnique({
+          where: { id: customerSession.id },
+          select: { id: true },
+        })
+      : null;
+
     const order = await prisma.order.create({
       data: {
         orderNumber,
-        customerId: customerSession?.id || null,
+        customerId: existingCustomer?.id || null,
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
         customerEmail: customerEmail?.trim() || customerSession?.email || null,
@@ -179,7 +198,7 @@ export async function POST(req: Request) {
         orderStatus: isCOD ? 'ORDER_PLACED' : 'ORDER_PLACED',
         items: {
           create: items.map((item: any) => ({
-            productId: item.productId || null,
+            productId: item.productId && validProductIds.has(item.productId) ? item.productId : null,
             productName: item.productName,
             weight: item.weightLabel,
             flavor: item.selectedFlavor || null,

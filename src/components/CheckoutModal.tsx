@@ -183,7 +183,18 @@ export default function CheckoutModal({
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to place order');
+      if (!res.ok) {
+        throw new Error(
+          data.details ? `${data.error}: ${data.details}` : data.error || 'Failed to place order'
+        );
+      }
+
+      if (data.order?.orderNumber) {
+        try {
+          localStorage.setItem('anvika_active_order', data.order.orderNumber);
+          window.dispatchEvent(new Event('anvika-active-order-updated'));
+        } catch {}
+      }
 
       // If Paytm UPI selected, check server-side gateway configuration honestly
       if (paymentMethod === 'PAYTM_UPI') {

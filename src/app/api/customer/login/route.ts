@@ -65,7 +65,7 @@ export async function POST(req: Request) {
       },
     });
 
-    void sendLoginAlertEmail(customer.email, customer.fullName);
+    await sendLoginAlertEmail(customer.email, customer.fullName);
 
     const res = NextResponse.json({
       success: true,

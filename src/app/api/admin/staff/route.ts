@@ -41,7 +41,7 @@ export async function POST(req: Request) {
         },
       });
       await logAdminAudit(actor, 'INVITE_STAFF', inv.id, `${inv.email} as ${inv.role}`);
-      void sendEmail({
+      await sendEmail({
         to: inv.email,
         subject: `You are invited to Anvika Bakers Admin (${inv.role})`,
         html: `<p>Hi ${inv.name},</p><p>${actor.name} invited you to the Anvika Bakers Admin Console as <strong>${inv.role}</strong>.</p>`,
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
     });
 
     await logAdminAudit(actor, 'CREATE_STAFF_USER', created.id, `${created.email} (${created.role})`);
-    void sendEmail({
+    await sendEmail({
       to: created.email,
       subject: `Your Anvika Bakers Staff Account (${created.role})`,
       html: `<p>Hi ${created.name},</p><p>Your Anvika Bakers Admin/Staff account has been created with role <strong>${created.role}</strong>. You can now sign in at /admin/login using your email.</p>`,

@@ -60,7 +60,7 @@ export async function POST(req: Request) {
       phone: customer.phone,
     });
 
-    void sendWelcomeEmail(customer.email, customer.fullName);
+    await sendWelcomeEmail(customer.email, customer.fullName);
 
     const res = NextResponse.json(
       {

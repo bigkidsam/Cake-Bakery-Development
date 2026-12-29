@@ -76,7 +76,7 @@ export async function POST(req: Request) {
       role: admin.role,
     });
 
-    void sendLoginAlertEmail(admin.email, admin.name);
+    await sendLoginAlertEmail(admin.email, admin.name);
 
     const response = NextResponse.json({
       success: true,

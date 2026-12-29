@@ -83,7 +83,7 @@ export async function PATCH(req: Request) {
         data: { adminId: session.id, eventType: 'PASSWORD_CHANGED', details: 'Admin password updated' },
       });
       await logAdminAudit(session, 'ADMIN_PASSWORD_CHANGED', session.id);
-      void sendEmail({
+      await sendEmail({
         to: user.email,
         subject: 'Your Anvika Admin password was changed',
         html: `<p>Hi ${user.name},</p><p>Your Anvika Bakers Admin Console password was just updated. If this wasn't you, contact your Super Admin immediately.</p>`,
@@ -122,16 +122,18 @@ export async function PATCH(req: Request) {
       });
       await logAdminAudit(session, 'ADMIN_EMAIL_CHANGED', session.id, `${oldEmail} -> ${cleanEmail}`);
 
-      void sendEmail({
-        to: oldEmail,
-        subject: 'Your Anvika Admin email was changed',
-        html: `<p>Hi ${user.name},</p><p>Your Admin login email was changed from <strong>${oldEmail}</strong> to <strong>${cleanEmail}</strong>.</p>`,
-      });
-      void sendEmail({
-        to: cleanEmail,
-        subject: 'New Anvika Admin login email confirmed',
-        html: `<p>Hi ${user.name},</p><p>Your Anvika Bakers Admin Console login email is now <strong>${cleanEmail}</strong>.</p>`,
-      });
+      await Promise.all([
+        sendEmail({
+          to: oldEmail,
+          subject: 'Your Anvika Admin email was changed',
+          html: `<p>Hi ${user.name},</p><p>Your Admin login email was changed from <strong>${oldEmail}</strong> to <strong>${cleanEmail}</strong>.</p>`,
+        }),
+        sendEmail({
+          to: cleanEmail,
+          subject: 'New Anvika Admin login email confirmed',
+          html: `<p>Hi ${user.name},</p><p>Your Anvika Bakers Admin Console login email is now <strong>${cleanEmail}</strong>.</p>`,
+        }),
+      ]);
 
       const newToken = signAdminToken({
         id: updatedUser.id,

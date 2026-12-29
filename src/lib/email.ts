@@ -25,21 +25,23 @@ export async function sendEmail({
   if (process.env.SMTP_USER && process.env.SMTP_PASS) {
     try {
       const port = Number(process.env.SMTP_PORT || 465);
+      const cleanPass = process.env.SMTP_PASS.replace(/\s+/g, '');
       const transporter = nodemailer.createTransport({
         host: process.env.SMTP_HOST || 'smtp.gmail.com',
         port,
         secure: port === 465,
         auth: {
-          user: process.env.SMTP_USER,
-          pass: process.env.SMTP_PASS,
+          user: process.env.SMTP_USER.trim(),
+          pass: cleanPass,
         },
       });
 
       const from =
-        process.env.EMAIL_FROM || `Anvika Bakers <${process.env.SMTP_USER}>`;
+        process.env.EMAIL_FROM || `Anvika Bakers <${process.env.SMTP_USER.trim()}>`;
       await transporter.sendMail({ from, to, subject, html });
       return { sent: true };
     } catch (err: any) {
+      console.error('[Email SMTP Error]', err?.message || err);
       return { sent: false, error: err?.message || 'SMTP send failed' };
     }
   }
