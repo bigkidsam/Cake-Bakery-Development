@@ -63,7 +63,13 @@ export async function POST(req: Request) {
     const resetUrl = `${origin}/forgot-password?token=${token}`;
 
     if (isEmailConfigured()) {
-      await sendPasswordResetEmail(user.email, user.fullName, resetUrl, token);
+      const emailResult = await sendPasswordResetEmail(user.email, user.fullName, resetUrl, token);
+      if (!emailResult.sent) {
+        return NextResponse.json(
+          { error: `Could not send reset email (${emailResult.error || 'SMTP error'}).` },
+          { status: 500 }
+        );
+      }
       return NextResponse.json({
         success: true,
         message: 'Password reset link & token sent to your registered email.',
