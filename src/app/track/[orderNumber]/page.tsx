@@ -32,6 +32,46 @@ export default function OrderTrackingPage({
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelPhone, setCancelPhone] = useState('');
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState('');
+
+  const canCancel = Boolean(
+    order && ['PENDING', 'ORDER_PLACED', 'ORDER_CONFIRMED'].includes(order.orderStatus)
+  );
+
+  const handleCancelOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!order) return;
+    setCancelError('');
+    setCancelling(true);
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(order.orderNumber)}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: cancelPhone, reason: cancelReason }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setCancelError(data.error || 'Could not cancel order.');
+        return;
+      }
+      setOrder(data.order);
+      setCancelOpen(false);
+      try {
+        if (localStorage.getItem('anvika_active_order') === order.orderNumber) {
+          localStorage.removeItem('anvika_active_order');
+          window.dispatchEvent(new Event('anvika-active-order-updated'));
+        }
+      } catch {}
+    } catch {
+      setCancelError('Network error while cancelling order.');
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -45,6 +85,20 @@ export default function OrderTrackingPage({
         if (!res.ok) throw new Error(data.error || 'Order not found');
         if (!active) return;
         setOrder(data.order);
+
+        try {
+          const st = data.order?.orderStatus;
+          if (st && st !== 'DELIVERED' && st !== 'CANCELLED') {
+            localStorage.setItem('anvika_active_order', data.order.orderNumber);
+            window.dispatchEvent(new Event('anvika-active-order-updated'));
+          } else if (
+            (st === 'DELIVERED' || st === 'CANCELLED') &&
+            localStorage.getItem('anvika_active_order') === data.order.orderNumber
+          ) {
+            localStorage.removeItem('anvika_active_order');
+            window.dispatchEvent(new Event('anvika-active-order-updated'));
+          }
+        } catch {}
 
         // Fire festive celebration confetti once on initial load
         if (isInitial) {
@@ -391,6 +445,64 @@ export default function OrderTrackingPage({
                 {formatPrice(order.totalAmount)} ({order.paymentMethod})
               </span>
             </div>
+
+            {canCancel && (
+              <div className="pt-3 border-t border-bakery-100">
+                {!cancelOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => setCancelOpen(true)}
+                    className="w-full py-2.5 rounded-xl border border-red-200 bg-red-50/70 hover:bg-red-100 text-red-700 text-xs font-bold transition cursor-pointer"
+                  >
+                    Cancel Order
+                  </button>
+                ) : (
+                  <form onSubmit={handleCancelOrder} className="p-3.5 rounded-2xl bg-red-50/70 border border-red-200 space-y-2.5">
+                    <p className="text-xs font-bold text-red-900">
+                      Cancel Order #{order.orderNumber}
+                    </p>
+                    {cancelError && (
+                      <p className="text-[11px] font-semibold text-red-700">{cancelError}</p>
+                    )}
+                    <input
+                      type="tel"
+                      maxLength={10}
+                      required
+                      value={cancelPhone}
+                      onChange={(e) => setCancelPhone(e.target.value)}
+                      placeholder="Confirm 10-digit order mobile number"
+                      className="w-full px-3 py-2 rounded-xl border border-red-200 bg-white text-xs focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={cancelReason}
+                      onChange={(e) => setCancelReason(e.target.value)}
+                      placeholder="Reason for cancellation (optional)"
+                      className="w-full px-3 py-2 rounded-xl border border-red-200 bg-white text-xs focus:outline-none"
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        type="submit"
+                        disabled={cancelling}
+                        className="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
+                      >
+                        {cancelling ? 'Cancelling...' : 'Confirm Cancel'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCancelOpen(false);
+                          setCancelError('');
+                        }}
+                        className="px-4 py-2 rounded-xl bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 cursor-pointer"
+                      >
+                        Keep Order
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Delivery Slot & Address */}

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { formatPrice } from '@/lib/utils';
 import { CartItem } from './CakeCustomizerModal';
+import LiveOrder3DIcon from './ui/LiveOrder3DIcon';
 
 interface FloatingCartBarProps {
   items: CartItem[];
@@ -120,6 +121,28 @@ export default function FloatingCartBar({
       }
 
       if (!savedOrderNumber) {
+        try {
+          const meRes = await fetch('/api/customer/me', { cache: 'no-store' });
+          if (meRes.ok) {
+            const meData = await meRes.json();
+            const liveOrder = (meData?.customer?.orders || []).find(
+              (o: any) => o.orderStatus && o.orderStatus !== 'DELIVERED' && o.orderStatus !== 'CANCELLED'
+            );
+            if (liveOrder?.orderNumber) {
+              savedOrderNumber = liveOrder.orderNumber;
+              try {
+                localStorage.setItem(ACTIVE_ORDER_STORAGE_KEY, liveOrder.orderNumber);
+              } catch {}
+              if (!cancelled) {
+                setActiveOrder({
+                  orderNumber: liveOrder.orderNumber,
+                  orderStatus: liveOrder.orderStatus,
+                });
+              }
+              return;
+            }
+          }
+        } catch {}
         if (!cancelled) setActiveOrder(null);
         return;
       }
@@ -159,12 +182,21 @@ export default function FloatingCartBar({
     const handleOrderUpdate = () => {
       void fetchActiveOrder();
     };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void fetchActiveOrder();
+      }
+    };
     window.addEventListener('anvika-active-order-updated', handleOrderUpdate);
-    const interval = setInterval(fetchActiveOrder, 20000);
+    window.addEventListener('focus', handleOrderUpdate);
+    document.addEventListener('visibilitychange', handleVisibility);
+    const interval = setInterval(fetchActiveOrder, 10000);
 
     return () => {
       cancelled = true;
       window.removeEventListener('anvika-active-order-updated', handleOrderUpdate);
+      window.removeEventListener('focus', handleOrderUpdate);
+      document.removeEventListener('visibilitychange', handleVisibility);
       clearInterval(interval);
     };
   }, []);
@@ -220,7 +252,6 @@ export default function FloatingCartBar({
               accentColor: 'text-[#F9B4CE]',
               Icon: ChefHat,
             };
-            const StageIcon = meta.Icon;
             return (
               <Link
                 href={`/track/${encodeURIComponent(activeOrder.orderNumber)}`}
@@ -235,18 +266,14 @@ export default function FloatingCartBar({
                     className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/10 to-transparent skew-x-[-20deg]"
                   />
 
-                  {/* Animated Stage Icon Badge */}
-                  <motion.div
-                    animate={{ y: [0, -2, 0] }}
-                    transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-                    className="relative w-9 h-9 rounded-full bg-white/10 border border-white/15 flex items-center justify-center shrink-0"
-                  >
-                    <StageIcon className={`w-4 h-4 ${meta.accentColor}`} />
+                  {/* Animated 3D Stage Icon Badge */}
+                  <div className="relative w-11 h-11 rounded-full bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+                    <LiveOrder3DIcon status={activeOrder.orderStatus} />
                     <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                       <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400 border border-[#141414]" />
                     </span>
-                  </motion.div>
+                  </div>
 
                   {/* Live Stage Text + 5-Step Progress Bars */}
                   <div className="min-w-0 pr-1">
