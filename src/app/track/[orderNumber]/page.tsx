@@ -37,10 +37,76 @@ export default function OrderTrackingPage({
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState('');
+  const [complaintOpen, setComplaintOpen] = useState(false);
+  const [complaintPhone, setComplaintPhone] = useState('');
+  const [issueType, setIssueType] = useState('Damaged Cake in Transit');
+  const [complaintDesc, setComplaintDesc] = useState('');
+  const [proofUrl, setProofUrl] = useState('');
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const [submittingComplaint, setSubmittingComplaint] = useState(false);
+  const [complaintError, setComplaintError] = useState('');
+  const [complaintSuccess, setComplaintSuccess] = useState('');
 
   const canCancel = Boolean(
     order && ['PENDING', 'ORDER_PLACED', 'ORDER_CONFIRMED'].includes(order.orderStatus)
   );
+  const canComplain = Boolean(
+    order && ['DELIVERED', 'DISPATCHED'].includes(order.orderStatus)
+  );
+
+  const handleUploadProof = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setComplaintError('');
+    setUploadingProof(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        setComplaintError(data.error || 'Could not upload photo proof.');
+        return;
+      }
+      if (data.url) setProofUrl(data.url);
+    } catch {
+      setComplaintError('Network error uploading photo.');
+    } finally {
+      setUploadingProof(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleSubmitComplaint = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!order) return;
+    setComplaintError('');
+    setSubmittingComplaint(true);
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(order.orderNumber)}/complaint`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: complaintPhone,
+          issueType,
+          description: complaintDesc,
+          proofImageUrl: proofUrl || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setComplaintError(data.error || 'Could not submit complaint.');
+        return;
+      }
+      setOrder(data.order);
+      setComplaintOpen(false);
+      setComplaintSuccess(data.message || 'Complaint & refund request submitted!');
+    } catch {
+      setComplaintError('Network error while submitting complaint.');
+    } finally {
+      setSubmittingComplaint(false);
+    }
+  };
 
   const handleCancelOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -497,6 +563,104 @@ export default function OrderTrackingPage({
                         className="px-4 py-2 rounded-xl bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 cursor-pointer"
                       >
                         Keep Order
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            )}
+
+            {canComplain && (
+              <div className="pt-3 border-t border-bakery-100 space-y-2.5">
+                {complaintSuccess && (
+                  <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800">
+                    {complaintSuccess}
+                  </div>
+                )}
+
+                {!complaintOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => setComplaintOpen(true)}
+                    className="w-full py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition cursor-pointer"
+                  >
+                    Report Issue / Request Refund
+                  </button>
+                ) : (
+                  <form onSubmit={handleSubmitComplaint} className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-bold text-amber-950">
+                        Report Issue / Refund (#{order.orderNumber})
+                      </p>
+                      <Link href="/refund-policy" className="text-[11px] font-semibold underline text-amber-900">
+                        Refund Policy
+                      </Link>
+                    </div>
+                    {complaintError && (
+                      <p className="text-[11px] font-semibold text-red-700">{complaintError}</p>
+                    )}
+                    <select
+                      value={issueType}
+                      onChange={(e) => setIssueType(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-xs font-medium focus:outline-none"
+                    >
+                      <option value="Damaged Cake in Transit">Damaged Cake in Transit</option>
+                      <option value="Wrong Cake / Flavor Delivered">Wrong Cake / Flavor Delivered</option>
+                      <option value="Missing Add-on / Candles">Missing Add-on / Candles</option>
+                      <option value="Quality / Freshness Issue">Quality / Freshness Issue</option>
+                    </select>
+                    <input
+                      type="tel"
+                      maxLength={10}
+                      required
+                      value={complaintPhone}
+                      onChange={(e) => setComplaintPhone(e.target.value)}
+                      placeholder="Confirm 10-digit order mobile number"
+                      className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-xs focus:outline-none"
+                    />
+                    <textarea
+                      rows={2}
+                      required
+                      minLength={10}
+                      value={complaintDesc}
+                      onChange={(e) => setComplaintDesc(e.target.value)}
+                      placeholder="Describe the issue (e.g. icing melted on delivery)..."
+                      className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-xs focus:outline-none"
+                    />
+                    <div className="flex items-center gap-2">
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-amber-300 text-[11px] font-bold text-amber-900 cursor-pointer">
+                        <span>{uploadingProof ? 'Uploading...' : proofUrl ? '✓ Photo Uploaded (Change)' : 'Upload Photo Proof'}</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/jpg,image/png,image/webp"
+                          onChange={handleUploadProof}
+                          disabled={uploadingProof}
+                          className="hidden"
+                        />
+                      </label>
+                      {proofUrl && (
+                        <a href={proofUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] underline text-amber-900 font-semibold">
+                          Preview
+                        </a>
+                      )}
+                    </div>
+                    <div className="flex gap-2 pt-1">
+                      <button
+                        type="submit"
+                        disabled={submittingComplaint || uploadingProof}
+                        className="flex-1 py-2 rounded-xl bg-[#111111] hover:bg-black text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
+                      >
+                        {submittingComplaint ? 'Submitting...' : 'Submit Refund Request'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setComplaintOpen(false);
+                          setComplaintError('');
+                        }}
+                        className="px-4 py-2 rounded-xl bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 cursor-pointer"
+                      >
+                        Cancel
                       </button>
                     </div>
                   </form>

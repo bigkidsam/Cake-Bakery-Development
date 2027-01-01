@@ -488,6 +488,27 @@ function OrdersContent() {
                   Cancel This Order
                 </button>
               )}
+              {selectedOrder.paymentStatus !== 'REFUNDED' && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await fetch(`/api/orders/${selectedOrder.id}`, {
+                      method: 'PATCH',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ paymentStatus: 'REFUNDED', note: 'Refund processed by Admin' }),
+                    });
+                    if (res.ok) {
+                      const d = await res.json();
+                      if (d.order) setSelectedOrder(d.order);
+                      showToast('Order marked as REFUNDED & customer emailed', 'success');
+                      fetchOrders();
+                    }
+                  }}
+                  className="ml-4 text-xs font-semibold text-emerald-700 hover:underline pt-1 cursor-pointer"
+                >
+                  Mark Payment Refunded
+                </button>
+              )}
             </div>
 
             {/* Delivery Partner & Internal Staff Notes */}

@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getAdminSession, getCustomerSession } from '@/lib/auth';
 import { hasPermission, logAdminAudit } from '@/lib/rbac';
 import { sendWhatsAppNotification } from '@/lib/whatsapp';
-import { sendOrderDeliveredEmail } from '@/lib/email';
+import { sendOrderDeliveredEmail, sendEmail } from '@/lib/email';
 
 export const dynamic = 'force-dynamic';
 
@@ -211,6 +211,25 @@ export async function PATCH(
         paymentMethod: updatedOrder.paymentMethod,
         paymentStatus: updatedOrder.paymentStatus,
         items: updatedOrder.items,
+      });
+    }
+
+    if (paymentStatus === 'REFUNDED' && updatedOrder.customerEmail) {
+      await sendEmail({
+        to: updatedOrder.customerEmail,
+        subject: `Refund Processed for #${updatedOrder.orderNumber} — Anvika Bakers`,
+        html: `
+          <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #bbf7d0;border-radius:16px;">
+            <h2 style="margin:0 0 10px;color:#0f6e2e;">Refund Processed (#${updatedOrder.orderNumber})</h2>
+            <p style="color:#444;font-size:14px;line-height:1.5;">
+              Hi ${updatedOrder.customerName},<br/>
+              Your refund of <strong>₹${updatedOrder.totalAmount.toLocaleString('en-IN')}</strong> for order <strong>#${updatedOrder.orderNumber}</strong> has been initiated.
+            </p>
+            <p style="color:#666;font-size:12px;">
+              Online/UPI refunds appear within 5–7 business days. Thank you for giving us the opportunity to make it right.
+            </p>
+          </div>
+        `,
       });
     }
 
